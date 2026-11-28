@@ -7,6 +7,18 @@ All notable changes to Crumbs for Chrome. The format follows
 Each version is published as a release with an installable zip:
 https://github.com/reapertakumi/Crumbs-Extension/releases
 
+## [1.0.4] - 2026-11-28
+
+### Added
+- A shortcut to open the Crumbs bookmark manager. Set a key for **Open the
+  Crumbs bookmark manager** on `chrome://extensions/shortcuts`. It switches to
+  a Crumbs tab that's already open, or opens a new one.
+
+### Fixed
+- Clicking a section title (Name, URL, Folder, Description) no longer jumps
+  back into that field, and no longer reopens the folder menu right after it
+  closed.
+
 ## [1.0.3] - 2026-11-22
 
 ### Added
@@ -82,7 +94,8 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
   folder and closing after saving. All are on by default.
 - Black and white look matching Crumbs, with light and dark mode.
 
-[Unreleased]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.0...v1.0.1

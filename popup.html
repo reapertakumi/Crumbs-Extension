@@ -92,28 +92,28 @@
       <input type="file" id="t-file" accept="image/*" hidden>
     </div>
 
-    <label class="field">
-      <span class="label">Name</span>
+    <div class="field">
+      <span class="label" id="name-label">Name</span>
       <span class="with-icon">
         <span class="fav-box" id="fav-box" title="Favicon"><img id="fav" alt="" hidden><span id="fav-letter"></span></span>
-        <input id="name" maxlength="300" placeholder="Page title" required>
+        <input id="name" maxlength="300" placeholder="Page title" required aria-labelledby="name-label">
       </span>
-    </label>
-
-    <label class="field">
-      <span class="label">URL</span>
-      <input id="url" maxlength="4096" placeholder="https://" required spellcheck="false">
-    </label>
+    </div>
 
     <div class="field">
-      <label class="label folder-label" for="folder">Folder</label>
+      <span class="label" id="url-label">URL</span>
+      <input id="url" maxlength="4096" placeholder="https://" required spellcheck="false" aria-labelledby="url-label">
+    </div>
+
+    <div class="field">
+      <span class="label folder-label" id="folder-label">Folder</span>
       <div class="row" id="folder-row">
         <button type="button" class="icon-btn bordered tag-btn" id="tag-btn" title="Tags" aria-label="Tags"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="tag-menu">
           <svg width="16" height="16"><use href="#i-tag"/></svg><span class="tag-count" id="tag-count" hidden></span>
         </button>
         <span class="folder-pick">
-          <input id="folder" maxlength="100" spellcheck="false" autocomplete="off" placeholder="Find or create a folder"
+          <input id="folder" aria-labelledby="folder-label" maxlength="100" spellcheck="false" autocomplete="off" placeholder="Find or create a folder"
                  role="combobox" aria-autocomplete="list" aria-controls="folder-list" aria-expanded="false">
         </span>
       </div>
@@ -130,12 +130,12 @@
       </div>
     </div>
 
-    <label class="field">
-      <span class="label">Description
+    <div class="field">
+      <span class="label" id="desc-label">Description
         <button type="button" class="link" id="desc-fill" hidden>Fill from page</button>
       </span>
-      <textarea id="desc" rows="2" maxlength="2000" placeholder="A note for future you"></textarea>
-    </label>
+      <textarea id="desc" rows="2" maxlength="2000" placeholder="A note for future you" aria-label="Description"></textarea>
+    </div>
 
     <p class="error" id="error" role="alert" hidden></p>
 

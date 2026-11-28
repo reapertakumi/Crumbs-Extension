@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Crumbs",
   "short_name": "Crumbs",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Save the page you're on to your own Crumbs bookmark manager, with its thumbnail, favicon, title and description.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -34,6 +34,9 @@
     "_execute_action": {
       "suggested_key": { "default": "Alt+Shift+C" },
       "description": "Save the current page to Crumbs"
+    },
+    "open-crumbs": {
+      "description": "Open the Crumbs bookmark manager"
     }
   }
 }

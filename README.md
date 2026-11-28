@@ -23,7 +23,9 @@ It works in Chrome, Edge, Brave and other Chromium browsers.
 
 ## Saving a page
 
-Click the cookie icon or press **Alt + Shift + C**. The popup fills in:
+Click the cookie icon or press **Alt + Shift + C**. To open the Crumbs bookmark
+manager itself with a key, set one for **Open the Crumbs bookmark manager** on
+`chrome://extensions/shortcuts`. The popup fills in:
 
 | Field | Where it comes from |
 | --- | --- |

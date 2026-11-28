@@ -41,6 +41,25 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   });
 });
 
+// ---------- keyboard shortcuts ----------
+// "Open the Crumbs bookmark manager" has no key until you pick one on
+// chrome://extensions/shortcuts. It switches to a Crumbs tab that's already
+// open, or opens a new one.
+
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command !== 'open-crumbs') return;
+  const { server } = await getSettings();
+  if (!server) return chrome.runtime.openOptionsPage();
+  const tabs = await chrome.tabs.query({}).catch(() => []);
+  const open = tabs.find((t) => (t.url || '').startsWith(server + '/'));
+  if (open) {
+    await chrome.tabs.update(open.id, { active: true });
+    await chrome.windows.update(open.windowId, { focused: true }).catch(() => {});
+  } else {
+    await chrome.tabs.create({ url: server + '/' });
+  }
+});
+
 // ---------- the ✓ badge ----------
 // A tab shows ✓ when its page is already in Crumbs. The saved addresses are
 // kept in session storage (it lasts while Chrome is open) and fetched again
