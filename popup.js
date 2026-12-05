@@ -480,6 +480,8 @@ function setUpdate(on) {
   st.update = on;
   const b = st.existing;
   if (!b) return;
+  $('remove').hidden = !on;
+  disarmRemove();
   const where = b.folderId != null ? ' in <b>' + esc(folderPath(st.folders, b.folderId)) + '</b>' : '';
   if (on) {
     banner(`Already in Crumbs${where}. Saving updates it. <button type="button" class="link" id="as-new">Save a new copy instead</button>`);
@@ -490,6 +492,55 @@ function setUpdate(on) {
     $('as-update').onclick = () => setUpdate(true);
     $('save').textContent = 'Save';
   }
+}
+
+// ---------- removing ----------
+
+// Removing takes two clicks. Crumbs moves the bookmark to its Trash, so it can
+// still be restored there.
+let armTimer = 0;
+
+function disarmRemove() {
+  clearTimeout(armTimer);
+  $('remove').classList.remove('armed');
+  $('remove').title = 'Remove from Crumbs';
+  $('remove').setAttribute('aria-label', 'Remove from Crumbs');
+}
+
+async function removeBookmark() {
+  const btn = $('remove');
+  const b = st.existing;
+  if (!b || st.saving) return;
+  if (!btn.classList.contains('armed')) {
+    btn.classList.add('armed');
+    btn.title = 'Click again to remove';
+    btn.setAttribute('aria-label', 'Click again to remove');
+    armTimer = setTimeout(disarmRemove, 3000);
+    return;
+  }
+  disarmRemove();
+  clearError();
+  st.saving = true; // blocks saving while the removal is under way
+  btn.disabled = true;
+  try {
+    await api('DELETE', '/api/bookmarks/' + b.id);
+  } catch (e) {
+    btn.disabled = false;
+    st.saving = false;
+    return showError(e.message);
+  }
+  // Keep the ✓ only if another copy of this page is still saved.
+  const key = urlKey(b.url);
+  if (!st.bookmarks.some((x) => x.id !== b.id && urlKey(x.url) === key)) {
+    const { saved } = await chrome.storage.session.get('saved').catch(() => ({}));
+    if (saved) await chrome.storage.session.set({ saved: { at: saved.at, keys: saved.keys.filter((k) => k !== key) } }).catch(() => {});
+    if (st.target.tabId != null) chrome.action.setBadgeText({ tabId: st.target.tabId, text: '' }).catch(() => {});
+  }
+  $('form').hidden = true;
+  $('done').hidden = false;
+  $('done-title').textContent = 'Removed from Crumbs';
+  $('done-msg').textContent = 'It’s in the Trash in Crumbs if you want it back.';
+  if (st.s.closeAfterSave) closeSoon(1300);
 }
 
 // ---------- thumbnails ----------
@@ -790,6 +841,7 @@ function wireForm() {
     if (!e.repeat) save();
   }, true);
   $('form').addEventListener('submit', save);
+  $('remove').onclick = removeBookmark;
   $('tagbox').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget || e.target.id === 'tag-chips') { e.preventDefault(); $('tag-input').focus(); } });
   $('tag-input').addEventListener('keydown', tagKey);
   $('tag-input').addEventListener('input', () => {

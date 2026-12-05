@@ -105,6 +105,9 @@ form textarea::-webkit-scrollbar { display: none; }
 
 .actions { display: flex; justify-content: space-between; gap: 8px; }
 .actions .primary { min-width: 110px; }
+#remove { width: 36px; height: 36px; flex: none; }
+/* First click arms it: it turns solid, and a second click removes. */
+#remove.armed { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 
 /* Errors float above the buttons instead of pushing the popup taller. */
 .error {

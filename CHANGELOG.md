@@ -13,6 +13,9 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
 - **Ctrl+Enter** (Cmd+Enter on a Mac) saves from anywhere in the popup, so you
   don't have to scroll down to **Save**. It also works while the folder or tag
   menu is open.
+- A **trash button** next to **Update** on a page that's already saved. Click it
+  twice to remove the bookmark; it goes to the Trash in Crumbs, so you can
+  restore it there.
 
 ## [1.0.4] - 2026-11-28
 
