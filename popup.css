@@ -104,10 +104,20 @@ form textarea::-webkit-scrollbar { display: none; }
 #folder-row .icon-btn.bordered { width: 36px; height: 36px; }
 
 .actions { display: flex; justify-content: space-between; gap: 8px; }
-.actions .primary { min-width: 110px; }
-#remove { width: 36px; height: 36px; flex: none; }
-/* First click arms it: it turns solid, and a second click removes. */
-#remove.armed { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+/* Save fills the whole pill; on a saved page, Update takes 75% of it and the
+   trash button the other 25%. */
+.save-split { display: flex; width: 148px; }
+.save-split #save { flex: 1; min-width: 0; }
+.save-split:has(#remove:not([hidden])) #save { border-radius: 999px 0 0 999px; }
+#remove {
+  flex: 0 0 25%; display: grid; place-items: center; padding: 0 3px 0 0; cursor: pointer;
+  border: 1px solid var(--fg); border-left-color: var(--muted); border-radius: 0 999px 999px 0;
+  background: var(--fg); color: var(--bg);
+}
+#remove svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#remove:hover { opacity: .85; }
+/* First click arms it: it turns red, and a second click removes. */
+#remove.armed { background: var(--danger); border-color: var(--danger); color: var(--bg); }
 
 /* Errors float above the buttons instead of pushing the popup taller. */
 .error {
