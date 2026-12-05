@@ -7,6 +7,13 @@ All notable changes to Crumbs for Chrome. The format follows
 Each version is published as a release with an installable zip:
 https://github.com/reapertakumi/Crumbs-Extension/releases
 
+## [1.0.5] - 2026-12-05
+
+### Added
+- **Ctrl+Enter** (Cmd+Enter on a Mac) saves from anywhere in the popup, so you
+  don't have to scroll down to **Save**. It also works while the folder or tag
+  menu is open.
+
 ## [1.0.4] - 2026-11-28
 
 ### Added
@@ -94,7 +101,8 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
   folder and closing after saving. All are on by default.
 - Black and white look matching Crumbs, with light and dark mode.
 
-[Unreleased]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.1...v1.0.2

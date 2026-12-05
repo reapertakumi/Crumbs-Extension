@@ -296,7 +296,6 @@ function folderKey(e) {
     st.folderIdx = e.key === 'ArrowDown' ? (st.folderIdx + 1) % n : (st.folderIdx - 1 + n) % n;
     markFolders();
   } else if (e.key === 'Enter') {
-    if (e.ctrlKey || e.metaKey) { closeFolderMenu(); return save(e); }
     e.preventDefault();
     const d = opts[st.folderIdx];
     if (d) pickFolder(d._item);
@@ -441,7 +440,6 @@ function tagKey(e) {
     st.sugIdx = e.key === 'ArrowDown' ? (st.sugIdx + 1) % n : (st.sugIdx - 1 + n) % n;
     markSuggest();
   } else if (e.key === 'Enter' || e.key === ',' || (e.key === 'Tab' && input.value.trim())) {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) return save(e);
     e.preventDefault();
     const pick = open && st.sugIdx >= 0 ? opts[st.sugIdx].dataset.tag : input.value;
     addTag(pick);
@@ -782,6 +780,15 @@ function showDone(b, updated, problems) {
 // ---------- wiring ----------
 
 function wireForm() {
+  // Ctrl+Enter (Cmd+Enter on a Mac) saves from anywhere in the popup. It runs
+  // before the fields' own Enter handling, so open menus don't swallow it.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || $('form').hidden) return;
+    e.preventDefault();
+    e.stopPropagation();
+    closeFolderMenu();
+    if (!e.repeat) save();
+  }, true);
   $('form').addEventListener('submit', save);
   $('tagbox').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget || e.target.id === 'tag-chips') { e.preventDefault(); $('tag-input').focus(); } });
   $('tag-input').addEventListener('keydown', tagKey);
@@ -812,7 +819,6 @@ function wireForm() {
   $('name').addEventListener('input', () => { st.dirty.name = true; setLetter(); });
   $('url').addEventListener('input', () => setLetter());
   $('desc').addEventListener('input', () => { st.dirty.desc = true; updateDescFill(); });
-  $('desc').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) save(e); });
   $('desc-fill').onclick = () => { $('desc').value = pageDescription().slice(0, 2000); st.dirty.desc = true; updateDescFill(); };
 
   $('folder').addEventListener('mousedown', () => { if (!folderMenuOpen()) setTimeout(openFolderMenu); });
