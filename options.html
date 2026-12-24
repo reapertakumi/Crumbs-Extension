@@ -33,7 +33,6 @@
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1L20.5 8.5"/><path d="M20.5 3.5v5h-5"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.2"/></symbol>
-    <symbol id="i-note" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h9"/></symbol>
   </svg>
 
   <main>
@@ -132,13 +131,13 @@
             <svg data-on="autoThumbnail" viewBox="0 0 352 156" preserveAspectRatio="xMidYMid slice"><rect width="352" height="156" fill="#d9b48a"/><rect y="112" width="352" height="44" fill="#b98a5c"/><ellipse cx="176" cy="116" rx="112" ry="10" fill="#8f6237"/><path d="M72 112c-6-58 48-86 104-86s110 28 104 86z" fill="#8a5427"/><path d="M118 52q18 18 12 42M160 38q20 22 14 56M204 40q18 22 12 54" stroke="#f0d3ab" stroke-width="7" stroke-linecap="round" fill="none"/></svg>
             <span class="muted" data-off="autoThumbnail">Find preview · Screenshot · Upload</span>
           </div>
-          <div class="mini-title">The Beginner's Guide to Sourdough Bread</div>
-          <div class="mini-group">
-            <div><svg width="15" height="15"><use href="#i-folder"/></svg><span data-on="rememberFolder">Recipes / Bread</span><span data-off="rememberFolder">Uncategorized</span></div>
-            <div><svg width="15" height="15"><use href="#i-tag"/></svg><span class="mini-tags" data-on="suggestTags"><i>+ baking</i><i>+ weekend</i></span><span class="muted" data-off="suggestTags">Add a tag</span></div>
-            <div><svg width="15" height="15"><use href="#i-note"/></svg><span data-on="autoDescription">A step-by-step starter, feeding schedule and a first loaf you can bake this weekend.</span><span class="muted" data-off="autoDescription">A note for future you</span></div>
+          <div class="mini-sheet">
+            <div class="mini-title">The Beginner's Guide to Sourdough Bread</div>
+            <div class="mini-note"><span data-on="autoDescription">A step-by-step starter, feeding schedule and a first loaf you can bake this weekend.</span><span class="muted" data-off="autoDescription">A note for future you</span></div>
+            <div class="mini-row"><svg width="15" height="15"><use href="#i-folder"/></svg><i class="on" data-on="rememberFolder">Bread</i><i class="on" data-off="rememberFolder">Uncategorized</i><i>Dev</i><i>All</i></div>
+            <div class="mini-row"><svg width="15" height="15"><use href="#i-tag"/></svg><i class="dash" data-on="suggestTags">baking</i><i class="dash" data-on="suggestTags">weekend</i><span class="muted">+ Tag</span></div>
+            <div class="mini-save"><span data-on="rememberFolder">Save to Bread</span><span data-off="rememberFolder">Save</span></div>
           </div>
-          <div class="mini-save">Save</div>
         </div>
         <div class="muted small"><span data-on="closeAfterSave">Closes by itself after saving.</span><span data-off="closeAfterSave">Stays open after saving until you close it.</span></div>
       </div>

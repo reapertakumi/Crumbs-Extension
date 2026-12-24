@@ -33,7 +33,7 @@ manager itself with a key, set one for **Open the Crumbs bookmark manager** on
 | **Favicon** | The page's own icon, the one in the tab, or Chrome's cached one. Shown next to the name. |
 | **Name** | The page's title, without the "- YouTube" style suffixes. |
 | **URL** | The page address, with tracking junk like `?utm_source=` removed. |
-| **Folder** | Your Crumbs folders and subfolders. Starts with the folder you used last. Click it and type to find a folder, or pick **Create "name"** to make a new one. |
+| **Folder** | Your Crumbs folders and subfolders. Starts with the one you used last, and the most recent ones are buttons. Click **All** and type to find another, or pick **Create "name"** to make a new one. |
 | **Tags** | Type a tag and press Enter or a comma, or click one of the suggested tags you already use. |
 | **Description** | Text you selected on the page, or else the page's description. |
 

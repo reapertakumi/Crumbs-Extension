@@ -10,14 +10,17 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
 ## [Unreleased]
 
 ### Changed
-- **A new popup.** The name and address sit under the thumbnail like the
-  finished crumb, with folder, tags and description in one box. Open Crumbs is
-  an icon at the top, and the server address shows when you point at your
-  profile picture.
+- **A new popup.** The page's picture fills the top, with the buttons floating
+  over it, and the name, address and note read like the finished crumb. Open
+  Crumbs is an icon at the top, and the server address shows when you point at
+  your profile picture.
+- **Folders in one click.** The folders you used last are buttons. **All** opens
+  the whole list, where you can find or create one. The button says where the
+  crumb goes, like **Save to Recipes**.
 - **Tags** are always visible, with suggestions you can add in one click.
 - The thumbnail buttons are always visible, not only when you point at them.
-- The "already saved" notice no longer covers the thumbnail, and the trash
-  button is separate from **Update**.
+- On a page that's already saved, a label on the picture shows its folder, and
+  the trash button is separate from **Update**.
 - **A new settings page.** A small preview shows what each switch does, the
   connection and its buttons are in one bar, and the shortcuts list shows the
   keys you have set. Before you connect, it only shows how to connect.
