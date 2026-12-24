@@ -1,10 +1,25 @@
+<div align="center">
+
+<img src="icons/icon128.png" width="88" alt="">
+
 # Crumbs for Chrome
 
-A Chrome extension for [Crumbs](https://github.com/reapertakumi/Crumbs), the
-tiny bookmark manager for your Raspberry Pi. It drops the page you're on into
-your Crumbs jar: thumbnail, name, URL, folder and description, filled in for you.
+Save the page you're on to your own [Crumbs](https://github.com/reapertakumi/Crumbs),
+the tiny bookmark manager for your Raspberry Pi.
 
-It works in Chrome, Edge, Brave and other Chromium browsers.
+[**Download**](https://github.com/reapertakumi/Crumbs-Extension/releases/latest) ·
+[Install](#install) · [Saving a page](#saving-a-page) · [Settings](#settings) · [Changelog](CHANGELOG.md)
+
+<img src="docs/popup.png" alt="The Crumbs popup: saving a new page, updating one that is already saved, and dark mode">
+
+</div>
+
+- **One click.** The picture, name, address and description are filled in for you.
+- **Folders and tags as buttons.** The ones you use most are right there; **All** has the rest.
+- **Knows what you saved.** On a page that's already in Crumbs you update it instead of making a copy.
+- **Private.** Your bookmarks stay on your own server.
+
+Works in Chrome, Edge, Brave and other Chromium browsers.
 
 ## Install
 
@@ -23,33 +38,45 @@ It works in Chrome, Edge, Brave and other Chromium browsers.
 
 ## Saving a page
 
-Click the cookie icon or press **Alt + Shift + C**. To open the Crumbs bookmark
-manager itself with a key, set one for **Open the Crumbs bookmark manager** on
-`chrome://extensions/shortcuts`. The popup fills in:
+Click the cookie icon or press **Alt + Shift + C**, check what's filled in, and
+click **Save** (or press **Ctrl + Enter**).
 
 | Field | Where it comes from |
 | --- | --- |
 | **Thumbnail** | The page's preview image (`og:image`, `twitter:image`, the real YouTube thumbnail, or the biggest image on the page). If the page has none, a screenshot of what you see. |
-| **Favicon** | The page's own icon, the one in the tab, or Chrome's cached one. Shown next to the name. |
+| **Favicon** | The page's own icon, the one in the tab, or Chrome's cached one. |
 | **Name** | The page's title, without the "- YouTube" style suffixes. |
 | **URL** | The page address, with tracking junk like `?utm_source=` removed. |
-| **Folder** | Your Crumbs folders and subfolders. Starts with the one you used last, and the most recent ones are buttons. Click **All** and type to find another, or pick **Create "name"** to make a new one. |
-| **Tags** | The tags you use most are buttons; click as many as you like. Click **All** to see every tag, find one or create a new one. The pen next to a tag there renames it on every bookmark that uses it. |
 | **Description** | Text you selected on the page, or else the page's description. |
 
 The extension reads the page in your browser first, so it also works on pages
 you're signed in to. When the page gives too little, it asks your Pi
 (`/api/meta`), like the Crumbs web app does.
 
-On the thumbnail, flip through the other images (‹ ›), take a
-**screenshot**, **upload** your own, or **remove** it. You can also paste
-(Ctrl + V) or drop an image onto it. Images are made into the same 640×360
-JPEG and 64×64 PNG favicon the web app makes, then uploaded to the Pi.
+### Folders and tags
 
-If the page is already in Crumbs, the popup says so, shows what you saved, and
-**Update** changes that bookmark instead of making a copy.
+<img src="docs/lists.png" alt="All folders, all tags, and renaming a tag">
 
-Saved pages get a ✓ on the toolbar icon until you leave the page.
+- Your recent folders and most used tags are buttons. Pick one folder and as
+  many tags as you like.
+- **All** opens the whole list. Type to find one, or to create a new one.
+- **Rename a tag** with the pen in the list of all tags. It changes on every
+  bookmark that uses it, right away. If the new name already exists, you're
+  asked before the two are merged.
+
+### Thumbnails
+
+Flip through the page's images (‹ ›), take a **screenshot**, **upload** your
+own, or **remove** it. You can also paste (**Ctrl + V**) or drop an image onto it.
+Images are made into the same 640×360 JPEG and 64×64 PNG favicon the web app
+makes, then uploaded to the Pi.
+
+### Pages you already saved
+
+The popup shows what you saved and which folder it's in. **Update** changes that
+bookmark, **Save a copy** makes a second one, and the trash button (click it
+twice) moves it to the Trash in Crumbs. Saved pages get a ✓ on the toolbar icon
+until you leave the page.
 
 ### Right-click menu
 
@@ -61,16 +88,26 @@ Saved pages get a ✓ on the toolbar icon until you leave the page.
 
 ## Settings
 
-| Setting | Default |
-| --- | --- |
-| Description | On |
-| Thumbnail | On |
-| Last folder | On |
-| Tag suggestions | On |
-| Close after saving | On |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/settings-dark.png">
+  <img src="docs/settings-light.png" alt="The settings page: each switch sits next to the part of the popup it changes">
+</picture>
 
-The title and favicon are always filled in. With the description or thumbnail
-switched off, the popup still offers **Fill from page** and **Find preview**.
+Each switch sits next to the part of the popup it changes. They are all on to
+begin with. The title and favicon are always filled in, and with the description
+or thumbnail switched off the popup still offers **Fill from page** and
+**Find preview**.
+
+### Shortcuts
+
+| Keys | What it does |
+| --- | --- |
+| **Alt + Shift + C** | Opens the popup |
+| **Ctrl + Enter** (Cmd + Enter on a Mac) | Saves from anywhere in the popup |
+| **Ctrl + V** | Uses the image you copied as the thumbnail |
+| Not set | Opens the Crumbs bookmark manager |
+
+Change them, or set the last one, with **Change shortcuts** in the settings.
 
 ## Permissions
 
@@ -130,5 +167,7 @@ lib.js          talking to Crumbs, reading pages, making thumbnails
 avatars.js      Crumbs' profile picture icons, so your avatar looks the same
 ui.css          shared black & white styles
 icons/          toolbar icons
+docs/           the pictures in this README
+store/          texts and pictures for the Chrome Web Store
 .github/        the release workflow
 ```
