@@ -63,10 +63,10 @@ Saved pages get a ✓ on the toolbar icon until you leave the page.
 
 | Setting | Default |
 | --- | --- |
-| Fill in the description | On |
-| Pick a thumbnail | On |
-| Remember the last folder | On |
-| Suggest tags | On |
+| Description | On |
+| Thumbnail | On |
+| Last folder | On |
+| Tag suggestions | On |
 | Close after saving | On |
 
 The title and favicon are always filled in. With the description or thumbnail
