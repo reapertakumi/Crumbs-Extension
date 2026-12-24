@@ -11,7 +11,12 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
 
 ## [1.1.1] - 2026-12-24
 
+### Added
+- The popup says so when a bookmark has 20 tags, the most Crumbs allows.
+
 ### Fixed
+- **No more double saves on a slow Pi.** If the answer comes too late, the popup
+  checks whether the bookmark was saved before it tries again.
 - **Updating could overwrite another bookmark.** Pages that differ only after
   `#/` or in `?ref=` were taken for the same page. They are now separate.
 - Updating a saved page keeps its saved address, including a `#section`.

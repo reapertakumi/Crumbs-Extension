@@ -157,6 +157,11 @@ form { position: relative; display: flex; flex-direction: column; }
 .folder-list div.current svg:first-child { color: inherit; }
 #folder-list div.current[aria-selected="true"], #tag-list div.current.at { outline: 2px solid var(--fg); outline-offset: -4px; box-shadow: inset 0 0 0 3px var(--bg); }
 
+/* Shown once a bookmark has as many tags as Crumbs allows. */
+.limit { margin: 8px 0 0; padding: 9px 12px; border-radius: 12px; background: var(--soft); font-size: 13px; line-height: 1.4; }
+.limit:empty { display: none; }
+.limit b { display: block; font-weight: 650; }
+
 /* Every tag has a pen; the one being renamed turns into a small form. */
 .row-btn { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
 #tag-list div { padding-right: 5px; }

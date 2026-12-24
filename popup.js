@@ -34,6 +34,7 @@ const st = {
   iconBlob: null,
   iconIsCurrent: false,
   saving: false,
+  unsure: false,        // the last save got no answer; it may have worked
   tags: [],             // tags on the bookmark being saved
   savedTags: [],        // tags made in Crumbs, with or without bookmarks
   quickTags: [],        // tags offered as buttons
@@ -453,7 +454,8 @@ function fillTags() {
 function renderTags() {
   const pills = st.quickTags.map((t) => {
     const b = pillButton(t, t, st.tags.includes(t), () => {
-      flipTag(t);
+      clearError();
+      if (!flipTag(t)) showError(`Tag limit reached. A bookmark can have ${MAX_TAGS} tags.`);
       renderTags();
       ([...$('tag-pills').children].find((x) => x.dataset.tag === t) || $('tag-all')).focus();
     });
@@ -463,9 +465,14 @@ function renderTags() {
   showPills($('tag-pills'), pills, 'tag-all', 'All tags', openTagMenu);
 }
 
+const MAX_TAGS = 20; // same as Crumbs
+
+// flipTag switches a tag on or off. It returns false when there is no room.
 function flipTag(t) {
   if (st.tags.includes(t)) st.tags = st.tags.filter((x) => x !== t);
-  else if (st.tags.length < 20) st.tags.push(t);
+  else if (st.tags.length < MAX_TAGS) st.tags.push(t);
+  else return false;
+  return true;
 }
 
 // "All" opens every tag in Crumbs, to switch on and off or to rename.
@@ -491,6 +498,9 @@ function closeTagMenu(focus = false) {
 }
 
 function showTags() {
+  const limit = $('tag-limit');
+  if (st.tags.length < MAX_TAGS) limit.textContent = '';
+  else if (!limit.textContent) limit.innerHTML = `<b>Tag limit reached</b>${MAX_TAGS} tags is the most. Switch one off to add another.`;
   const q = cleanTag($('tag-find').value);
   const known = knownTags();
   const all = [...known, ...st.tags.filter((t) => !known.includes(t))];
@@ -997,7 +1007,7 @@ async function save(e) {
     const updating = st.update && st.existing;
     const b = updating
       ? await api('PUT', '/api/bookmarks/' + st.existing.id, body)
-      : await api('POST', '/api/bookmarks', body);
+      : await create(body);
 
     const problems = [];
     // The bookmark is safe now. Wait for pictures that are still loading.
@@ -1052,6 +1062,34 @@ async function save(e) {
   }
 }
 
+// create saves a new bookmark, but never twice: a slow Pi can save it and still
+// answer too late, which looks like a failure.
+async function create(body) {
+  if (st.unsure) {
+    const b = await findNew(body.url);
+    if (b) return api('PUT', '/api/bookmarks/' + b.id, body); // you may have changed something since
+  }
+  try {
+    const b = await api('POST', '/api/bookmarks', body);
+    st.unsure = false;
+    return b;
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 0) throw e;
+    st.unsure = true;
+    const b = await findNew(body.url).catch(() => null);
+    if (b) return b;
+    throw e;
+  }
+}
+
+// findNew looks for a bookmark with this address that wasn't there before.
+async function findNew(url) {
+  const out = await api('GET', '/api/bookmarks', undefined, { timeout: 10000 });
+  const before = new Set(st.bookmarks.map((b) => b.id));
+  const key = urlKey(url);
+  return (out.bookmarks || []).find((b) => !before.has(b.id) && urlKey(b.url) === key);
+}
+
 // within waits for a promise, but not longer than ms.
 function within(ms, promise) {
   return Promise.race([Promise.resolve(promise).catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
@@ -1097,7 +1135,7 @@ function wireForm() {
     // A tag still being typed counts too.
     if (!$('tag-menu').hidden && cleanTag($('tag-find').value)) {
       const t = $('tag-list').children[st.tagIdx]?.dataset.tag;
-      if (t && !st.tags.includes(t)) flipTag(t);
+      if (t && !st.tags.includes(t) && !flipTag(t)) return; // no room: the list says so
     }
     closeFolderMenu();
     closeTagMenu();
