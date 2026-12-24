@@ -124,6 +124,7 @@
             <span class="contents" id="tag-suggest" role="listbox" aria-label="Suggested tags"></span>
             <input id="tag-input" maxlength="40" placeholder="+ Tag" aria-label="Add a tag" spellcheck="false"
                    role="combobox" aria-autocomplete="list" aria-controls="tag-suggest" aria-expanded="false">
+            <button type="button" class="pill" id="tag-all" title="All tags" aria-haspopup="dialog" hidden><span>All</span><svg width="12" height="12" aria-hidden="true"><use href="#i-down"/></svg></button>
           </div>
         </div>
       </div>
@@ -152,6 +153,22 @@
                role="combobox" aria-autocomplete="list" aria-controls="folder-list" aria-expanded="false">
       </label>
       <div class="folder-list" id="folder-list" role="listbox" aria-label="Folders"></div>
+    </div>
+  </div>
+
+  <!-- All tags: pick as many as you like -->
+  <div class="folders" id="tag-menu" hidden>
+    <div class="folders-panel" role="dialog" aria-modal="true" aria-labelledby="tag-title">
+      <div class="folders-head">
+        <h2 id="tag-title">Which tags?</h2>
+        <button type="button" class="btn primary" id="tag-done">Done</button>
+      </div>
+      <label class="find">
+        <svg width="16" height="16"><use href="#i-search"/></svg>
+        <input id="tag-find" aria-label="Find or create a tag" maxlength="40" spellcheck="false" autocomplete="off" placeholder="Find or create a tag"
+               role="combobox" aria-autocomplete="list" aria-controls="tag-list" aria-expanded="true">
+      </label>
+      <div class="folder-list" id="tag-list" role="listbox" aria-multiselectable="true" aria-label="Tags"></div>
     </div>
   </div>
 

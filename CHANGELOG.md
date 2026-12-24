@@ -17,7 +17,8 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
 - **Folders in one click.** The folders you used last are buttons. **All** opens
   the whole list, where you can find or create one. The button says where the
   crumb goes, like **Save to Recipes**.
-- **Tags** are always visible, with suggestions you can add in one click.
+- **Tags** are always visible, with suggestions you can add in one click. **All**
+  lists every tag you have, with how many bookmarks use it.
 - The thumbnail buttons are always visible, not only when you point at them.
 - On a page that's already saved, a label on the picture shows its folder, and
   the trash button is separate from **Update**.

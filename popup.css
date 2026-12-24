@@ -127,10 +127,11 @@ form { position: relative; display: flex; flex-direction: column; }
 .tag button:focus-visible { outline-color: var(--bg); outline-offset: -2px; }
 .pill.sug { border: 1px dashed var(--muted); color: var(--muted); }
 .pill.sug:hover, .pill.sug[aria-selected="true"] { border-style: solid; border-color: var(--fg); background: var(--bg); color: var(--fg); }
-#tag-input { flex: 1 0 56px; width: 56px; height: 32px; padding: 0 4px; border: 0; background: none; font-size: 13px; }
+#tag-input { flex: 0 0 56px; width: 56px; height: 32px; padding: 0 4px; border: 0; background: none; font-size: 13px; }
 /* While typing, the matches come after the text. */
 #tagbox.typing #tag-input { flex: 0 0 76px; width: 76px; }
 #tagbox.typing .sug { order: 1; }
+#tagbox.typing #tag-all { display: none; }
 
 /* ---------- buttons, always at the bottom ---------- */
 .actions { position: sticky; z-index: 4; bottom: 0; flex: none; display: flex; gap: 8px; padding: 12px 16px 14px; background: var(--bg); }
@@ -159,18 +160,21 @@ form { position: relative; display: flex; flex-direction: column; }
 .folders-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .folders-head h2 { font-size: 18px; }
 .folders-head .icon-btn { margin-right: -8px; }
+.folders-head .btn { height: 34px; }
 .find { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid transparent; border-radius: 14px; background: var(--soft); color: var(--muted); }
 .find:focus-within { border-color: var(--fg); }
-.find input#folder { height: 42px; padding: 0; border: 0; background: none; color: var(--fg); }
+.find input { height: 42px; padding: 0; border: 0; background: none; color: var(--fg); }
 .folder-list { flex: 1; min-height: 0; margin: 8px 0 0; padding-bottom: 14px; overflow-y: auto; scrollbar-width: none; }
 .folder-list::-webkit-scrollbar { display: none; }
 .folder-list div { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: 12px; font-weight: 500; cursor: pointer; }
 .folder-list div span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-list div svg:first-child { color: var(--muted); }
-.folder-list div[aria-selected="true"], .folder-list div:hover { background: var(--hover); }
+.folder-list div[aria-selected="true"], .folder-list div.at, .folder-list div:hover { background: var(--hover); }
+.folder-list .count { flex: none; color: var(--muted); font-size: 12.5px; font-weight: 400; }
+.folder-list div.current .count { color: inherit; opacity: .75; }
 .folder-list div.current { background: var(--fg); color: var(--bg); }
 .folder-list div.current svg:first-child { color: inherit; }
-.folder-list div.current[aria-selected="true"] { outline: 2px solid var(--fg); outline-offset: -4px; box-shadow: inset 0 0 0 3px var(--bg); }
+#folder-list div.current[aria-selected="true"], #tag-list div.current.at { outline: 2px solid var(--fg); outline-offset: -4px; box-shadow: inset 0 0 0 3px var(--bg); }
 
 /* ---------- connect / done ---------- */
 .btn.big { height: 44px; font-weight: 600; }

@@ -30,6 +30,7 @@ const st = {
   saving: false,
   tags: [],             // tags on the bookmark being saved
   sugIdx: -1,           // highlighted tag suggestion
+  tagIdx: 0,            // highlighted row in the list of all tags
   folderId: null,       // chosen folder (null = Uncategorized)
   folderIdx: 0,         // highlighted row in the folder list
   quick: [],            // folder ids offered as buttons
@@ -408,6 +409,97 @@ function knownTags() {
   return [...n.keys()].sort((a, b) => n.get(b) - n.get(a) || a.localeCompare(b));
 }
 
+function tagUses(t) { return st.bookmarks.filter((b) => (b.tags || []).includes(t)).length; }
+
+// "All" opens every tag in the library, to switch on and off.
+function openTagMenu() {
+  $('tag-menu').hidden = false;
+  $('form').inert = true;
+  $('tag-find').value = '';
+  $('tag-find').focus();
+  $('tag-list').scrollTop = 0;
+  st.tagIdx = 0;
+  showTags();
+}
+
+function closeTagMenu(focus = false) {
+  if ($('tag-menu').hidden) return;
+  $('tag-menu').hidden = true;
+  $('form').inert = false;
+  renderTags();
+  if (focus) ($('tag-all').hidden ? $('tag-input') : $('tag-all')).focus();
+}
+
+function showTags() {
+  const q = cleanTag($('tag-find').value);
+  const known = knownTags();
+  const all = [...known, ...st.tags.filter((t) => !known.includes(t))];
+  const items = all.filter((t) => !q || t.includes(q));
+  if (q) items.sort((a, b) => b.startsWith(q) - a.startsWith(q));
+  const rows = items.map((t) => {
+    const on = st.tags.includes(t);
+    const d = tagRow(t, 'tag', t, on);
+    const uses = tagUses(t);
+    if (uses) {
+      const n = document.createElement('span');
+      n.className = 'count';
+      n.textContent = uses;
+      n.title = uses === 1 ? 'On 1 bookmark' : `On ${uses} bookmarks`;
+      d.append(n);
+    }
+    if (on) d.insertAdjacentHTML('beforeend', CHECK);
+    return d;
+  });
+  if (q && !all.includes(q)) rows.push(tagRow(q, 'plus', `Create “${q}”`, false));
+  $('tag-list').replaceChildren(...rows);
+  st.tagIdx = Math.min(st.tagIdx, Math.max(0, rows.length - 1));
+  markTags(false);
+}
+
+function tagRow(t, symbol, label, on) {
+  const d = document.createElement('div');
+  d.setAttribute('role', 'option');
+  d.setAttribute('aria-selected', String(on));
+  if (on) d.className = 'current';
+  d.innerHTML = icon(symbol);
+  const name = document.createElement('span');
+  name.textContent = name.title = label;
+  d.append(name);
+  d.dataset.tag = t;
+  d.onmousedown = (e) => e.preventDefault(); // keep typing in the search field
+  d.onclick = () => toggleTag(t);
+  return d;
+}
+
+function markTags(scroll = true) {
+  [...$('tag-list').children].forEach((d, i) => {
+    d.classList.toggle('at', i === st.tagIdx);
+    if (scroll && i === st.tagIdx) d.scrollIntoView({ block: 'nearest' });
+  });
+}
+
+function toggleTag(t) {
+  if (st.tags.includes(t)) st.tags = st.tags.filter((x) => x !== t);
+  else if (st.tags.length < 20) st.tags.push(t);
+  $('tag-find').value = '';
+  showTags();
+  st.tagIdx = Math.max(0, [...$('tag-list').children].findIndex((d) => d.dataset.tag === t));
+  markTags();
+}
+
+function tagListKey(e) {
+  const n = $('tag-list').children.length;
+  if (!n) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    st.tagIdx = (st.tagIdx + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+    markTags();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    toggleTag($('tag-list').children[st.tagIdx].dataset.tag);
+  }
+}
+
 function renderTags() {
   const box = $('tag-chips');
   box.textContent = '';
@@ -451,12 +543,15 @@ function showSuggest() {
     .slice(0, 8);
   const input = $('tag-input');
   const box = $('tag-suggest');
+  const all = $('tag-all');
+  all.hidden = !knownTags().length;
   $('tagbox').classList.toggle('typing', !!input.value);
   box.textContent = '';
   const items = list.map((t) => ({ t, label: t }));
   if (q && !list.includes(q) && !st.tags.includes(q)) items.splice(1, 0, { t: q, label: `Add “${q}”` });
   if (!items.length) return hideSuggest();
-  const row = input.offsetTop; // where the field is without suggestions
+  const last = () => (all.hidden ? input : all).offsetTop;
+  const row = last(); // where the end of the row is without suggestions
   const opts = items.map((it) => {
     const d = document.createElement('span');
     d.className = 'pill sug';
@@ -475,7 +570,7 @@ function showSuggest() {
     const need = opts[Math.min(1, opts.length - 1)].offsetTop;
     while (opts.at(-1).offsetTop > need) opts.pop().remove();
   } else {
-    while (opts.length && input.offsetTop > row) opts.pop().remove();
+    while (opts.length && last() > row) opts.pop().remove();
     if (!opts.length) return hideSuggest();
   }
   st.sugIdx = q ? 0 : -1;
@@ -912,6 +1007,7 @@ function wireForm() {
     e.stopPropagation();
     if (st.creating) return;
     closeFolderMenu();
+    closeTagMenu();
     if (!e.repeat) save();
   }, true);
   $('form').addEventListener('submit', save);
@@ -951,6 +1047,17 @@ function wireForm() {
   $('folder').addEventListener('keydown', folderKey);
   $('folder-close').onclick = () => closeFolderMenu(true);
   $('folder-menu').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget) { e.preventDefault(); closeFolderMenu(true); } });
+  $('tag-all').onclick = openTagMenu;
+  $('tag-done').onclick = () => closeTagMenu(true);
+  $('tag-find').addEventListener('input', () => { st.tagIdx = 0; showTags(); });
+  $('tag-find').addEventListener('keydown', tagListKey);
+  $('tag-menu').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget) { e.preventDefault(); closeTagMenu(true); } });
+  $('tag-menu').addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    closeTagMenu(true);
+  });
   // Escape goes back to the form; from there it closes the popup.
   $('folder-menu').addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
