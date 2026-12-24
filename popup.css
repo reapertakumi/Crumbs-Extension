@@ -109,7 +109,6 @@ form { position: relative; display: flex; flex-direction: column; }
 .line { display: flex; gap: 11px; }
 .line-icon { margin-top: 7px; color: var(--muted); }
 .pills { flex: 1; min-width: 0; min-height: 32px; display: flex; flex-wrap: wrap; gap: 6px; }
-.contents { display: contents; }
 .pill {
   display: inline-flex; align-items: center; gap: 4px; max-width: 150px; height: 32px; padding: 0 13px; border: 1px solid var(--line);
   border-radius: 999px; background: var(--bg); color: var(--fg); font-size: 13px; font-weight: 500; cursor: pointer; user-select: none;
@@ -117,21 +116,6 @@ form { position: relative; display: flex; flex-direction: column; }
 .pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill:hover { background: var(--hover); }
 .pill.on { background: var(--fg); border-color: var(--fg); color: var(--bg); }
-#tagbox { cursor: text; }
-.tag { max-width: 100%; padding-right: 5px; cursor: default; }
-.tag button {
-  display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
-  background: none; color: inherit; cursor: pointer;
-}
-.tag button:hover { opacity: .7; }
-.tag button:focus-visible { outline-color: var(--bg); outline-offset: -2px; }
-.pill.sug { border: 1px dashed var(--muted); color: var(--muted); }
-.pill.sug:hover, .pill.sug[aria-selected="true"] { border-style: solid; border-color: var(--fg); background: var(--bg); color: var(--fg); }
-#tag-input { flex: 0 0 56px; width: 56px; height: 32px; padding: 0 4px; border: 0; background: none; font-size: 13px; }
-/* While typing, the matches come after the text. */
-#tagbox.typing #tag-input { flex: 0 0 76px; width: 76px; }
-#tagbox.typing .sug { order: 1; }
-#tagbox.typing #tag-all { display: none; }
 
 /* ---------- buttons, always at the bottom ---------- */
 .actions { position: sticky; z-index: 4; bottom: 0; flex: none; display: flex; gap: 8px; padding: 12px 16px 14px; background: var(--bg); }
@@ -160,7 +144,6 @@ form { position: relative; display: flex; flex-direction: column; }
 .folders-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .folders-head h2 { font-size: 18px; }
 .folders-head .icon-btn { margin-right: -8px; }
-.folders-head .btn { height: 34px; }
 .find { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid transparent; border-radius: 14px; background: var(--soft); color: var(--muted); }
 .find:focus-within { border-color: var(--fg); }
 .find input { height: 42px; padding: 0; border: 0; background: none; color: var(--fg); }
@@ -170,11 +153,24 @@ form { position: relative; display: flex; flex-direction: column; }
 .folder-list div span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-list div svg:first-child { color: var(--muted); }
 .folder-list div[aria-selected="true"], .folder-list div.at, .folder-list div:hover { background: var(--hover); }
-.folder-list .count { flex: none; color: var(--muted); font-size: 12.5px; font-weight: 400; }
-.folder-list div.current .count { color: inherit; opacity: .75; }
 .folder-list div.current { background: var(--fg); color: var(--bg); }
 .folder-list div.current svg:first-child { color: inherit; }
 #folder-list div.current[aria-selected="true"], #tag-list div.current.at { outline: 2px solid var(--fg); outline-offset: -4px; box-shadow: inset 0 0 0 3px var(--bg); }
+
+/* Every tag has a pen; the one being renamed turns into a small form. */
+.row-btn { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+#tag-list div { padding-right: 5px; }
+#tag-list .row-btn svg { color: inherit; }
+.row-btn:hover { color: var(--fg); background: var(--line); }
+.current .row-btn { color: inherit; opacity: .8; }
+.current .row-btn:hover { color: inherit; background: none; opacity: 1; }
+.current .row-btn:focus-visible { outline-color: var(--bg); outline-offset: -3px; }
+#tag-list .rename { flex-wrap: wrap; gap: 6px; height: auto; margin: 4px 0; padding: 7px; border: 1.5px solid var(--fg); background: var(--bg); cursor: default; }
+.rename input { flex: 1; min-width: 0; height: 32px; padding: 0 9px; border: 0; border-radius: 9px; background: var(--soft); font-size: 14px; }
+.rename .row-btn.ok, .rename .row-btn.ok:hover { background: var(--fg); color: var(--bg); }
+.rename .row-btn:disabled { opacity: .45; cursor: default; }
+.rename p { flex: 1 0 100%; margin: 1px 3px 1px 9px; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; }
+.rename p.warn { color: var(--danger); }
 
 /* ---------- connect / done ---------- */
 .btn.big { height: 44px; font-weight: 600; }

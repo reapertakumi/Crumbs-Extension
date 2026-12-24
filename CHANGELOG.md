@@ -9,6 +9,13 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
+### Added
+- **Rename a tag.** Open **All** tags and click the pen next to one. The new name
+  is used on every bookmark with that tag. If the name already exists, the popup
+  asks before merging the two.
+
 ### Changed
 - **A new popup.** The page's picture fills the top, with the buttons floating
   over it, and the name, address and note read like the finished crumb. Open
@@ -17,14 +24,14 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
 - **Folders in one click.** The folders you used last are buttons. **All** opens
   the whole list, where you can find or create one. The button says where the
   crumb goes, like **Save to Recipes**.
-- **Tags** are always visible, with suggestions you can add in one click. **All**
-  lists every tag you have, with how many bookmarks use it.
+- **Tags work like folders.** The tags you use most are buttons, and the ones you
+  pick turn black. **All** opens the whole list, where you can find or create one.
 - The thumbnail buttons are always visible, not only when you point at them.
 - On a page that's already saved, a label on the picture shows its folder, and
   the trash button is separate from **Update**.
 - **A new settings page.** The popup is in the middle, and each switch sits next
   to the part it changes. Your account is at the top, and the shortcuts show the
-  keys you have set. Connecting and signing in get a page of their own.
+  keys you have set. A faint cookie pattern fills the top. Connecting and signing in get a page of their own.
 
 ### Fixed
 - **Save** is always on screen. Chrome cuts popups off at 600 pixels, and the
@@ -127,7 +134,8 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
   folder and closing after saving. All are on by default.
 - Black and white look matching Crumbs, with light and dark mode.
 
-[Unreleased]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.5...HEAD
+[Unreleased]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.5...v1.1.0
 [1.0.5]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.2...v1.0.3

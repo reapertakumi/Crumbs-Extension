@@ -16,7 +16,7 @@ html:has(.fresh), .fresh { background: var(--soft); }
 .hero { display: flex; align-items: center; gap: 12px; }
 .brand { flex: 1; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
 .hero .muted { font-size: 13.5px; }
-.fresh .cookie { display: none; }
+.fresh .cookie, .fresh .cookies { display: none; }
 .fresh .server { padding: 32px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); }
 .server form, .choice { display: flex; flex-direction: column; gap: 18px; }
 .server h2 { font-size: 32px; line-height: 1.15; letter-spacing: -.025em; }
@@ -40,6 +40,7 @@ body:not(.fresh) .band > .hero { gap: 8px; margin-bottom: 44px; }
 body:not(.fresh) .hero .logo { width: 24px; height: 24px; }
 body:not(.fresh) .brand { font-size: 16px; }
 body:not(.fresh) .long, body:not(.fresh) .hero .muted { display: none; }
+.cookies { position: absolute; inset: 0; opacity: .13; }
 .cookie { position: absolute; top: 4px; left: calc(50% + 150px); }
 #connected h1 { max-width: 600px; font-size: 58px; line-height: 1.05; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .where { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; max-width: 600px; margin: 12px 0 24px; color: #c4c4c4; font-size: 15.5px; overflow-wrap: anywhere; }
@@ -96,7 +97,6 @@ main > * { max-width: 980px; margin: 0 auto; }
 .pop-top { position: absolute; left: 12px; right: 12px; top: 12px; }
 .pop-pill { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .pop-pill[data-chosen] { border-color: var(--fg); background: var(--fg); color: var(--bg); }
-.pop-dash { border: 1px dashed var(--muted); color: var(--muted); }
 .pop-brand { gap: 7px; height: 34px; padding: 0 13px 0 8px; border: 0; font-size: 14.5px; font-weight: 700; }
 .pop-round { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--bg); }
 .pop .avatar { --s: 34px; font-size: 13px; }
@@ -110,7 +110,6 @@ main > * { max-width: 980px; margin: 0 auto; }
 .pop-note { height: 62px; padding: 11px 13px; border-radius: 14px; background: var(--soft); font-size: 13.5px; line-height: 20px; }
 .pop-line { height: 32px; margin-top: 12px; }
 .pop-line > .i { margin-right: 5px; color: var(--muted); }
-.pop-add { padding: 0 6px; color: var(--muted); font-size: 13px; }
 .pop-save { position: absolute; left: 16px; right: 16px; bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; border-radius: 999px; background: var(--fg); color: var(--bg); font-size: 15px; font-weight: 650; }
 .pop-save i { font-size: 12px; font-style: normal; font-weight: 500; opacity: .72; }
 
@@ -127,7 +126,7 @@ footer .link { font-size: 13px; font-weight: 600; }
 
 /* ---------- narrower windows: the switches become a list under the popup ---------- */
 @media (max-width: 1027px) {
-  .cookie { opacity: .16; }
+  .cookie { display: none; }
   body:not(.fresh) .band { padding-bottom: 60px; }
   .saving { height: auto; }
   .saving h2 { position: static; width: auto; margin-bottom: 20px; font-size: 27px; }

@@ -29,7 +29,10 @@ const st = {
   iconIsCurrent: false,
   saving: false,
   tags: [],             // tags on the bookmark being saved
-  sugIdx: -1,           // highlighted tag suggestion
+  savedTags: [],        // tags made in Crumbs, with or without bookmarks
+  quickTags: [],        // tags offered as buttons
+  renaming: null,       // the tag being renamed in the list of all tags
+  renameBusy: false,
   tagIdx: 0,            // highlighted row in the list of all tags
   folderId: null,       // chosen folder (null = Uncategorized)
   folderIdx: 0,         // highlighted row in the folder list
@@ -118,6 +121,7 @@ async function loadLibrary() {
     const out = await api('GET', '/api/bookmarks');
     st.folders = out.folders || [];
     st.bookmarks = out.bookmarks || [];
+    st.savedTags = out.tags || [];
   } catch (e) {
     if (e instanceof ApiError && e.status === 423) {
       banner('Crumbs is locked. <button type="button" class="link" id="unlock">Open Crumbs</button> and enter the database key, then open this again.');
@@ -133,7 +137,7 @@ async function loadLibrary() {
   }
   findExisting();
   fillFolders();
-  showSuggest();
+  fillTags();
 }
 
 // refreshLibrary reloads the bookmarks without touching what the user typed.
@@ -142,6 +146,7 @@ async function refreshLibrary() {
     const out = await api('GET', '/api/bookmarks');
     st.folders = out.folders || [];
     st.bookmarks = out.bookmarks || [];
+    st.savedTags = out.tags || [];
     const key = urlKey($('url').value.trim());
     st.existing = st.bookmarks.find((b) => urlKey(b.url) === key) || st.existing;
   } catch { /* keep what we have */ }
@@ -242,31 +247,29 @@ function setFolder(id) {
   showSaveLabel();
 }
 
-function renderFolders() {
-  const box = $('folder-pills');
-  const pill = (label, title, onClick) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'pill';
-    b.title = title;
-    const name = document.createElement('span');
-    name.textContent = label;
-    b.append(name);
-    b.onclick = onClick;
-    return b;
-  };
-  const all = pill('All', 'All folders', () => openFolderMenu());
-  all.id = 'folder-all';
+// pillButton is one folder or tag you can pick with a click.
+function pillButton(label, title, on, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = on ? 'pill on' : 'pill';
+  b.title = title;
+  b.setAttribute('aria-pressed', String(on));
+  const name = document.createElement('span');
+  name.textContent = label;
+  b.append(name);
+  b.onclick = onClick;
+  return b;
+}
+
+// showPills fills a row with buttons and "All" at the end. It stays one row:
+// the last ones that don't fit are dropped, but never a chosen one.
+function showPills(box, pills, allId, allTitle, onAll) {
+  const all = pillButton('All', allTitle, false, onAll);
+  all.id = allId;
+  all.removeAttribute('aria-pressed');
   all.insertAdjacentHTML('beforeend', icon('down', 12));
   all.setAttribute('aria-haspopup', 'dialog');
-  const pills = st.quick.map((id) => {
-    const b = pill(leafName(id), folderName(id), () => { setFolder(id); $('folder-pills').querySelector('.on').focus(); });
-    b.classList.toggle('on', id === st.folderId);
-    b.setAttribute('aria-pressed', String(id === st.folderId));
-    return b;
-  });
   box.replaceChildren(...pills, all);
-  // One row: drop the last ones that don't fit, but never the chosen one.
   while (all.offsetTop > box.firstChild.offsetTop) {
     const drop = pills.findLastIndex((b) => !b.classList.contains('on'));
     if (drop < 0) break;
@@ -274,7 +277,14 @@ function renderFolders() {
   }
 }
 
-// The button says where the crumb goes.
+function renderFolders() {
+  const pills = st.quick.map((id) => pillButton(leafName(id), folderName(id), id === st.folderId, () => {
+    setFolder(id);
+    $('folder-pills').querySelector('.on').focus();
+  }));
+  showPills($('folder-pills'), pills, 'folder-all', 'All folders', openFolderMenu);
+}
+
 function showSaveLabel() {
   $('save-label').textContent = st.update ? 'Update' : st.folderId == null ? 'Save' : 'Save to ' + leafName(st.folderId);
 }
@@ -402,16 +412,39 @@ function cleanTag(t) {
   return String(t).trim().replace(/^#+/, '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 40);
 }
 
-// Every tag used in the library, most used first.
+// Every tag in Crumbs, most used first.
 function knownTags() {
-  const n = new Map();
+  const n = new Map(st.savedTags.map((t) => [t, 0]));
   for (const b of st.bookmarks) for (const t of b.tags || []) n.set(t, (n.get(t) || 0) + 1);
   return [...n.keys()].sort((a, b) => n.get(b) - n.get(a) || a.localeCompare(b));
 }
 
-function tagUses(t) { return st.bookmarks.filter((b) => (b.tags || []).includes(t)).length; }
+// fillTags picks the tags offered as buttons: the chosen ones, then the ones
+// used most.
+function fillTags() {
+  st.quickTags = [...new Set([...st.tags, ...(st.s.suggestTags ? knownTags() : [])])].slice(0, st.tags.length + 8);
+  renderTags();
+}
 
-// "All" opens every tag in the library, to switch on and off.
+function renderTags() {
+  const pills = st.quickTags.map((t) => {
+    const b = pillButton(t, t, st.tags.includes(t), () => {
+      flipTag(t);
+      renderTags();
+      ([...$('tag-pills').children].find((x) => x.dataset.tag === t) || $('tag-all')).focus();
+    });
+    b.dataset.tag = t;
+    return b;
+  });
+  showPills($('tag-pills'), pills, 'tag-all', 'All tags', openTagMenu);
+}
+
+function flipTag(t) {
+  if (st.tags.includes(t)) st.tags = st.tags.filter((x) => x !== t);
+  else if (st.tags.length < 20) st.tags.push(t);
+}
+
+// "All" opens every tag in Crumbs, to switch on and off or to rename.
 function openTagMenu() {
   $('tag-menu').hidden = false;
   $('form').inert = true;
@@ -419,15 +452,18 @@ function openTagMenu() {
   $('tag-find').focus();
   $('tag-list').scrollTop = 0;
   st.tagIdx = 0;
+  st.renaming = null;
   showTags();
 }
 
 function closeTagMenu(focus = false) {
-  if ($('tag-menu').hidden) return;
+  if ($('tag-menu').hidden || st.renameBusy) return;
   $('tag-menu').hidden = true;
   $('form').inert = false;
+  // The ones just picked come first, so they are in view.
+  st.quickTags = [...new Set([...st.tags, ...st.quickTags])];
   renderTags();
-  if (focus) ($('tag-all').hidden ? $('tag-input') : $('tag-all')).focus();
+  if (focus) $('tag-all').focus();
 }
 
 function showTags() {
@@ -436,20 +472,7 @@ function showTags() {
   const all = [...known, ...st.tags.filter((t) => !known.includes(t))];
   const items = all.filter((t) => !q || t.includes(q));
   if (q) items.sort((a, b) => b.startsWith(q) - a.startsWith(q));
-  const rows = items.map((t) => {
-    const on = st.tags.includes(t);
-    const d = tagRow(t, 'tag', t, on);
-    const uses = tagUses(t);
-    if (uses) {
-      const n = document.createElement('span');
-      n.className = 'count';
-      n.textContent = uses;
-      n.title = uses === 1 ? 'On 1 bookmark' : `On ${uses} bookmarks`;
-      d.append(n);
-    }
-    if (on) d.insertAdjacentHTML('beforeend', CHECK);
-    return d;
-  });
+  const rows = items.map((t) => (t === st.renaming ? renameRow(t) : tagRow(t, 'tag', t, st.tags.includes(t))));
   if (q && !all.includes(q)) rows.push(tagRow(q, 'plus', `Create “${q}”`, false));
   $('tag-list').replaceChildren(...rows);
   st.tagIdx = Math.min(st.tagIdx, Math.max(0, rows.length - 1));
@@ -461,14 +484,115 @@ function tagRow(t, symbol, label, on) {
   d.setAttribute('role', 'option');
   d.setAttribute('aria-selected', String(on));
   if (on) d.className = 'current';
-  d.innerHTML = icon(symbol);
-  const name = document.createElement('span');
+  d.innerHTML = icon(symbol) + '<span></span>' + (on ? CHECK : '');
+  const name = d.querySelector('span');
   name.textContent = name.title = label;
-  d.append(name);
   d.dataset.tag = t;
   d.onmousedown = (e) => e.preventDefault(); // keep typing in the search field
   d.onclick = () => toggleTag(t);
+  if (symbol === 'tag') {
+    const pen = rowButton('pen', 'Rename ' + t, (e) => { e.stopPropagation(); startRename(t); });
+    d.append(pen);
+  }
   return d;
+}
+
+function rowButton(symbol, title, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'row-btn';
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.innerHTML = icon(symbol);
+  b.onclick = onClick;
+  return b;
+}
+
+// ---------- renaming a tag ----------
+
+function startRename(t) {
+  if (st.renameBusy) return;
+  st.renaming = t;
+  showTags();
+  const input = $('tag-list').querySelector('.rename input');
+  input.focus();
+  input.select();
+  input.parentNode.scrollIntoView({ block: 'nearest' });
+}
+
+function stopRename() {
+  if (st.renameBusy) return;
+  st.renaming = null;
+  showTags();
+  $('tag-find').focus();
+}
+
+// renameRow is the row of a tag while its name is being changed.
+function renameRow(t) {
+  const d = document.createElement('div');
+  d.className = 'rename';
+  d.setAttribute('role', 'group');
+  d.dataset.tag = t;
+  const input = document.createElement('input');
+  input.value = t;
+  input.maxLength = 40;
+  input.spellcheck = false;
+  input.setAttribute('aria-label', 'New name for ' + t);
+  const note = document.createElement('p');
+  note.setAttribute('role', 'status');
+  const say = (msg, warn = false) => { note.textContent = msg; note.classList.toggle('warn', warn); };
+  const hint = knownTags().includes(t) ? `Renames “${t}” on every bookmark that uses it` : 'This tag is new, so only its name here changes';
+  say(hint);
+  let merge = ''; // the existing tag you were warned about
+
+  const submit = async () => {
+    if (st.renameBusy) return;
+    const to = cleanTag(input.value);
+    // Crumbs takes an empty name as "remove this tag everywhere".
+    if (!to) return say('Type a name.', true);
+    if (to === t) return stopRename();
+    if (merge !== to && (knownTags().includes(to) || st.tags.includes(to))) {
+      merge = to;
+      return say(`“${to}” already exists. Click ✓ again to merge the two; this can't be undone.`, true);
+    }
+    st.renameBusy = true;
+    for (const x of d.querySelectorAll('input, button')) x.disabled = true;
+    say('Renaming…');
+    try {
+      if (knownTags().includes(t)) await api('POST', '/api/tags', { from: t, to }, { timeout: 30000 });
+      renamed(t, to);
+      st.renameBusy = false;
+      $('tag-find').value = '';
+      stopRename();
+      st.tagIdx = Math.max(0, [...$('tag-list').children].findIndex((x) => x.dataset.tag === to));
+      markTags();
+    } catch (e) {
+      st.renameBusy = false;
+      for (const x of d.querySelectorAll('input, button')) x.disabled = false;
+      input.focus();
+      say(e instanceof ApiError && (e.status === 404 || e.status === 405) ? 'Update Crumbs on your Pi to rename tags.' : e.message, true);
+    }
+  };
+
+  input.oninput = () => { merge = ''; say(hint); };
+  input.onkeydown = (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    if (!e.repeat) submit();
+  };
+  const ok = rowButton('check', 'Rename', submit);
+  ok.classList.add('ok');
+  d.append(input, rowButton('x', 'Cancel', stopRename), ok, note);
+  return d;
+}
+
+// renamed makes what the popup already loaded match the new name.
+function renamed(from, to) {
+  const swap = (list) => [...new Set((list || []).map((t) => (t === from ? to : t)))];
+  for (const b of new Set([...st.bookmarks, ...(st.existing ? [st.existing] : [])])) b.tags = swap(b.tags);
+  st.savedTags = swap(st.savedTags);
+  st.tags = swap(st.tags);
+  st.quickTags = swap(st.quickTags);
 }
 
 function markTags(scroll = true) {
@@ -479,9 +603,11 @@ function markTags(scroll = true) {
 }
 
 function toggleTag(t) {
-  if (st.tags.includes(t)) st.tags = st.tags.filter((x) => x !== t);
-  else if (st.tags.length < 20) st.tags.push(t);
+  if (st.renameBusy) return;
+  flipTag(t);
+  st.renaming = null;
   $('tag-find').value = '';
+  $('tag-find').focus();
   showTags();
   st.tagIdx = Math.max(0, [...$('tag-list').children].findIndex((d) => d.dataset.tag === t));
   markTags();
@@ -494,125 +620,9 @@ function tagListKey(e) {
     e.preventDefault();
     st.tagIdx = (st.tagIdx + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
     markTags();
-  } else if (e.key === 'Enter') {
+  } else if (e.key === 'Enter' || (e.key === ',' && $('tag-find').value.trim())) {
     e.preventDefault();
     toggleTag($('tag-list').children[st.tagIdx].dataset.tag);
-  }
-}
-
-function renderTags() {
-  const box = $('tag-chips');
-  box.textContent = '';
-  for (const t of st.tags) {
-    const chip = document.createElement('span');
-    chip.className = 'pill on tag';
-    const name = document.createElement('span');
-    name.textContent = name.title = t;
-    chip.append(name);
-    const x = document.createElement('button');
-    x.type = 'button';
-    x.innerHTML = icon('x', 11);
-    x.title = 'Remove ' + t;
-    x.setAttribute('aria-label', 'Remove tag ' + t);
-    x.onclick = () => { removeTag(t); $('tag-input').focus(); };
-    chip.append(x);
-    box.append(chip);
-  }
-  showSuggest();
-}
-
-function addTag(raw) {
-  const t = cleanTag(raw);
-  $('tag-input').value = '';
-  if (!t || st.tags.includes(t) || st.tags.length >= 20) return showSuggest();
-  st.tags.push(t);
-  renderTags();
-}
-
-function removeTag(t) {
-  st.tags = st.tags.filter((x) => x !== t);
-  renderTags();
-}
-
-// showSuggest offers the most used tags after the chosen ones, as many as fit
-// on that row. While typing it offers the matches, on a second row if needed.
-function showSuggest() {
-  const q = cleanTag($('tag-input').value);
-  const list = (st.s.suggestTags ? knownTags() : []).filter((t) => !st.tags.includes(t) && (!q || t.includes(q)))
-    .sort((a, b) => (q && b.startsWith(q)) - (q && a.startsWith(q)))
-    .slice(0, 8);
-  const input = $('tag-input');
-  const box = $('tag-suggest');
-  const all = $('tag-all');
-  all.hidden = !knownTags().length;
-  $('tagbox').classList.toggle('typing', !!input.value);
-  box.textContent = '';
-  const items = list.map((t) => ({ t, label: t }));
-  if (q && !list.includes(q) && !st.tags.includes(q)) items.splice(1, 0, { t: q, label: `Add “${q}”` });
-  if (!items.length) return hideSuggest();
-  const last = () => (all.hidden ? input : all).offsetTop;
-  const row = last(); // where the end of the row is without suggestions
-  const opts = items.map((it) => {
-    const d = document.createElement('span');
-    d.className = 'pill sug';
-    d.setAttribute('role', 'option');
-    const name = document.createElement('span');
-    name.textContent = it.label;
-    d.append(name);
-    d.dataset.tag = it.t;
-    d.onmousedown = (e) => e.preventDefault(); // so the field keeps focus
-    d.onclick = () => addTag(it.t);
-    box.append(d);
-    return d;
-  });
-  if (q) {
-    // Always room for the best match and for adding what was typed.
-    const need = opts[Math.min(1, opts.length - 1)].offsetTop;
-    while (opts.at(-1).offsetTop > need) opts.pop().remove();
-  } else {
-    while (opts.length && last() > row) opts.pop().remove();
-    if (!opts.length) return hideSuggest();
-  }
-  st.sugIdx = q ? 0 : -1;
-  input.setAttribute('aria-expanded', 'true');
-  markSuggest();
-}
-
-function hideSuggest() {
-  $('tag-suggest').textContent = '';
-  $('tag-input').setAttribute('aria-expanded', 'false');
-  st.sugIdx = -1;
-}
-
-function markSuggest() {
-  [...$('tag-suggest').children].forEach((d, i) => {
-    d.setAttribute('aria-selected', String(i === st.sugIdx));
-    if (i === st.sugIdx) d.scrollIntoView({ block: 'nearest' });
-  });
-}
-
-function tagKey(e) {
-  const input = $('tag-input');
-  const opts = $('tag-suggest').children;
-  const open = $('tag-suggest').children.length > 0;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault();
-    if (!open) return;
-    const n = opts.length;
-    st.sugIdx = e.key === 'ArrowDown' ? (st.sugIdx + 1) % n : (st.sugIdx - 1 + n) % n;
-    markSuggest();
-  } else if (e.key === 'Enter' || e.key === ',' || (e.key === 'Tab' && input.value.trim())) {
-    e.preventDefault();
-    const pick = open && st.sugIdx >= 0 ? opts[st.sugIdx].dataset.tag : input.value;
-    addTag(pick);
-  } else if (e.key === 'Backspace' && !input.value && st.tags.length) {
-    removeTag(st.tags[st.tags.length - 1]);
-  } else if (e.key === 'Escape' && input.value) {
-    // Clears what was typed; with nothing typed, Escape closes the popup.
-    e.preventDefault();
-    e.stopPropagation();
-    input.value = '';
-    showSuggest();
   }
 }
 
@@ -628,7 +638,6 @@ function findExisting() {
   setName(b.name);
   setDesc(b.description || '');
   st.tags = Array.isArray(b.tags) ? [...b.tags] : [];
-  renderTags();
   if (b.thumb) {
     st.thumbIsCurrent = true;
     st.thumbs.unshift({ label: 'Saved', current: true, load: () => api('GET', b.thumb, undefined, { raw: true }).then((r) => r.blob()) });
@@ -918,8 +927,6 @@ async function save(e) {
     description: $('desc').value.trim(),
     folderId: folderValue(),
   };
-  // A tag still being typed counts too.
-  addTag($('tag-input').value);
   body.tags = st.tags;
   st.saving = true;
   const btn = $('save');
@@ -1005,28 +1012,18 @@ function wireForm() {
     if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || $('form').hidden) return;
     e.preventDefault();
     e.stopPropagation();
-    if (st.creating) return;
+    if (st.creating || st.renameBusy) return;
+    // A tag still being typed counts too.
+    if (!$('tag-menu').hidden && cleanTag($('tag-find').value)) {
+      const t = $('tag-list').children[st.tagIdx]?.dataset.tag;
+      if (t && !st.tags.includes(t)) flipTag(t);
+    }
     closeFolderMenu();
     closeTagMenu();
     if (!e.repeat) save();
   }, true);
   $('form').addEventListener('submit', save);
   $('remove').onclick = removeBookmark;
-  $('tagbox').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget) { e.preventDefault(); $('tag-input').focus(); } });
-  $('tag-input').addEventListener('keydown', tagKey);
-  $('tag-input').addEventListener('input', () => {
-    // A comma (typed or pasted) finishes a tag.
-    const v = $('tag-input').value;
-    if (v.includes(',')) {
-      const parts = v.split(',');
-      const rest = parts.pop();
-      parts.forEach(addTag);
-      $('tag-input').value = rest;
-    }
-    showSuggest();
-  });
-  // Leaving the field keeps a tag that was being typed.
-  $('tag-input').addEventListener('blur', () => { if ($('tag-input').value) addTag($('tag-input').value); });
   // The error floats over the form: click it, or keep typing, to dismiss it.
   $('error').addEventListener('click', clearError);
   $('form').addEventListener('input', clearError);
@@ -1047,16 +1044,16 @@ function wireForm() {
   $('folder').addEventListener('keydown', folderKey);
   $('folder-close').onclick = () => closeFolderMenu(true);
   $('folder-menu').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget) { e.preventDefault(); closeFolderMenu(true); } });
-  $('tag-all').onclick = openTagMenu;
-  $('tag-done').onclick = () => closeTagMenu(true);
-  $('tag-find').addEventListener('input', () => { st.tagIdx = 0; showTags(); });
+  $('tag-close').onclick = () => closeTagMenu(true);
+  $('tag-find').addEventListener('input', () => { if (st.renameBusy) return; st.tagIdx = 0; st.renaming = null; showTags(); });
   $('tag-find').addEventListener('keydown', tagListKey);
   $('tag-menu').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget) { e.preventDefault(); closeTagMenu(true); } });
   $('tag-menu').addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     e.preventDefault();
     e.stopPropagation();
-    closeTagMenu(true);
+    if (st.renaming != null) stopRename();
+    else closeTagMenu(true);
   });
   // Escape goes back to the form; from there it closes the popup.
   $('folder-menu').addEventListener('keydown', (e) => {
