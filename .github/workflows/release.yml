@@ -31,7 +31,7 @@ jobs:
             manifest.json background.js lib.js avatars.js \
             popup.html popup.css popup.js \
             options.html options.css options.js \
-            ui.css icons README.md CHANGELOG.md
+            ui.css icons
 
       - name: Write the release notes
         run: |
