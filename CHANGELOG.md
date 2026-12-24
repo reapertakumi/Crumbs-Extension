@@ -9,6 +9,26 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-24
+
+### Fixed
+- **Updating could overwrite another bookmark.** Pages that differ only after
+  `#/` or in `?ref=` were taken for the same page. They are now separate.
+- Updating a saved page keeps its saved address, including a `#section`.
+- **Save a copy** includes the picture and favicon.
+- Saving before your folders have loaded uses your last folder and notices pages
+  that are already saved. If the list can't load, the popup tries again and tells
+  you, instead of saving to Uncategorized.
+- Saving waits up to 10 seconds for a picture that is still loading.
+- A picture you add yourself is no longer replaced by the page's picture.
+- A saved picture that fails to load is no longer replaced when you update.
+- A name or note you type while the popup is loading stays.
+- Pressing Escape while a folder is being created no longer hides where the crumb
+  will be saved.
+- In the settings, **Switch account** and **Disconnect** work while the connection
+  is being checked.
+- Disconnecting or switching accounts clears the old ✓ marks.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added
@@ -134,7 +154,8 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
   folder and closing after saving. All are on by default.
 - Black and white look matching Crumbs, with light and dark mode.
 
-[Unreleased]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.5...v1.1.0
 [1.0.5]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.3...v1.0.4

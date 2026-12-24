@@ -238,14 +238,15 @@ export function cleanURL(raw) {
 export function urlKey(raw) {
   try {
     const u = new URL(raw);
-    u.hash = '';
+    // "#/inbox" is a page of its own in many web apps; "#part-2" is only a place on one.
+    const route = /^#!?\//.test(u.hash) ? u.hash : '';
     for (const p of [...u.searchParams.keys()]) {
-      if (/^(utm_|fbclid$|gclid$|mc_|ref$|ref_src$|si$)/i.test(p)) u.searchParams.delete(p);
+      if (/^(utm_|fbclid$|gclid$|mc_|ref_src$|si$)/i.test(p)) u.searchParams.delete(p);
     }
     const host = u.hostname.replace(/^www\./, '').toLowerCase();
     const path = u.pathname.replace(/\/+$/, '') || '/';
     const q = u.searchParams.toString();
-    return host + (u.port ? ':' + u.port : '') + path + (q ? '?' + q : '');
+    return host + (u.port ? ':' + u.port : '') + path + (q ? '?' + q : '') + route;
   } catch {
     return String(raw || '');
   }

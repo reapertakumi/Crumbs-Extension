@@ -76,6 +76,9 @@ async function savedKeys(force = false) {
       const s = await getSettings();
       if (!s.server || !(await hasServerPermission(s.server))) return null;
       const out = await api('GET', '/api/bookmarks', undefined, { timeout: 15000 });
+      // Another server or account while we waited: this list is not theirs.
+      const now = await getSettings();
+      if (now.server !== s.server || now.token !== s.token || now.auth !== s.auth) return null;
       const keys = [...new Set((out.bookmarks || []).map((b) => urlKey(b.url)).filter(Boolean))];
       await chrome.storage.session.set({ saved: { at: Date.now(), keys } });
       return new Set(keys);
@@ -109,8 +112,12 @@ chrome.tabs.onActivated.addListener(({ tabId }) => {
 });
 
 // Another server or account: what we knew no longer applies.
-chrome.storage.onChanged.addListener((changes, area) => {
+chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area === 'local' && (changes.server || changes.token || changes.auth)) {
-    chrome.storage.session.remove('saved').catch(() => {});
+    await chrome.storage.session.remove('saved').catch(() => {});
+    for (const tab of await chrome.tabs.query({}).catch(() => [])) {
+      chrome.action.setBadgeText({ tabId: tab.id, text: '' }).catch(() => {});
+      if (tab.active) markTab(tab);
+    }
   }
 });

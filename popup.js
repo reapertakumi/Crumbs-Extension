@@ -17,7 +17,7 @@ const st = {
   bookmarks: [],
   existing: null,       // a saved bookmark with the same URL
   update: false,        // save updates `existing` instead of making a new one
-  dirty: { name: false, desc: false },
+  dirty: { name: false, desc: false, url: false, folder: false }, // changed by hand
   thumbs: [],           // candidates: { label, load: () => Promise<Blob>, blob?, failed? }
   ti: -1,               // index of the candidate on screen (-1 = none)
   thumbBlob: null,      // what will be uploaded
@@ -25,6 +25,12 @@ const st = {
   thumbRemoved: false,
   thumbStarted: false,
   thumbReq: 0,
+  library: null,        // the folders and bookmarks being loaded
+  libraryOk: false,
+  pageRead: null,       // the page being read
+  preview: null,        // the previews being looked up
+  thumbLoading: null,   // the thumbnail being loaded
+  iconLoading: null,    // the favicon being loaded
   iconBlob: null,
   iconIsCurrent: false,
   saving: false,
@@ -79,10 +85,17 @@ async function init() {
   }
 
   // Load the library (folders, duplicates) and read the page at the same time.
-  const libP = loadLibrary();
-  const pageP = isSavable(t.url) ? readPage() : Promise.resolve();
-  await libP;
-  await pageP;
+  st.library = loadLibrary();
+  st.pageRead = isSavable(t.url) ? readPage() : Promise.resolve();
+  st.preview = findPreviews();
+  await st.preview;
+}
+
+// findPreviews fills in what the page says about itself, once it is read.
+async function findPreviews() {
+  const t = st.target;
+  await st.library;
+  await st.pageRead;
   if (!isSavable(t.url)) return;
 
   // Ask the Pi when the page itself gave us too little.
@@ -92,7 +105,11 @@ async function init() {
 
   fillText();
   buildThumbs();
-  pickIcon();
+  st.iconLoading = Promise.all([st.iconLoading, pickIcon()]);
+  if (st.thumbStarted) { // you already picked a picture
+    if (st.ti >= 0) updateThumbBar();
+    return;
+  }
   if (st.s.autoThumbnail || st.thumbIsCurrent) startThumbs();
   else showEmptyThumb('Add a thumbnail', true);
 }
@@ -117,11 +134,13 @@ async function getTarget() {
 }
 
 async function loadLibrary() {
+  st.libraryOk = false;
   try {
     const out = await api('GET', '/api/bookmarks');
     st.folders = out.folders || [];
     st.bookmarks = out.bookmarks || [];
     st.savedTags = out.tags || [];
+    st.libraryOk = true;
   } catch (e) {
     if (e instanceof ApiError && e.status === 423) {
       banner('Crumbs is locked. <button type="button" class="link" id="unlock">Open Crumbs</button> and enter the database key, then open this again.');
@@ -212,7 +231,8 @@ function updateDescFill() {
 function fillFolders(selectId) {
   let want = selectId;
   if (want === undefined) {
-    if (st.existing) want = st.existing.folderId;
+    if (st.dirty.folder) want = st.folderId;
+    else if (st.existing) want = st.existing.folderId;
     else if (st.s.rememberFolder) want = st.s.lastFolder;
   }
   const ok = want != null && st.folders.some((f) => f.id === want);
@@ -279,6 +299,7 @@ function showPills(box, pills, allId, allTitle, onAll) {
 
 function renderFolders() {
   const pills = st.quick.map((id) => pillButton(leafName(id), folderName(id), id === st.folderId, () => {
+    st.dirty.folder = true;
     setFolder(id);
     $('folder-pills').querySelector('.on').focus();
   }));
@@ -306,7 +327,7 @@ function openFolderMenu() {
 }
 
 function closeFolderMenu(focus = false) {
-  if (!folderMenuOpen()) return;
+  if (!folderMenuOpen() || st.creating) return; // a new folder is still being made
   $('folder-menu').hidden = true;
   $('form').inert = false;
   $('folder').setAttribute('aria-expanded', 'false');
@@ -373,11 +394,13 @@ async function pickFolder(it) {
     st.creating = false;
   } else {
     st.folderId = it.id;
+    st.dirty.folder = true;
   }
   closeFolderMenu(true);
 }
 
 function folderKey(e) {
+  if (e.isComposing) return;
   const opts = $('folder-list').children;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
@@ -399,6 +422,7 @@ async function createFolder(name) {
     const f = await api('POST', '/api/folders', { name, parentId: null });
     st.folders.push(f);
     st.folderId = f.id;
+    st.dirty.folder = true;
     clearError();
   } catch (e) {
     showError(e.message);
@@ -614,6 +638,7 @@ function toggleTag(t) {
 }
 
 function tagListKey(e) {
+  if (e.isComposing) return;
   const n = $('tag-list').children.length;
   if (!n) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -635,16 +660,19 @@ function findExisting() {
   if (!st.existing) return;
   setUpdate(true);
   const b = st.existing;
-  setName(b.name);
-  setDesc(b.description || '');
-  st.tags = Array.isArray(b.tags) ? [...b.tags] : [];
+  // What you typed while this was loading stays.
+  if (!st.dirty.name) setName(b.name);
+  if (!st.dirty.desc) setDesc(b.description || '');
+  st.tags = [...new Set([...(b.tags || []), ...st.tags])];
   if (b.thumb) {
-    st.thumbIsCurrent = true;
+    if (!st.thumbStarted) st.thumbIsCurrent = true;
+    if (st.ti >= 0) st.ti++;
     st.thumbs.unshift({ label: 'Saved', current: true, load: () => api('GET', b.thumb, undefined, { raw: true }).then((r) => r.blob()) });
   }
   if (b.icon) {
     st.iconIsCurrent = true;
-    api('GET', b.icon, undefined, { raw: true }).then((r) => r.blob()).then(showIcon).catch(() => {});
+    st.iconLoading = api('GET', b.icon, undefined, { raw: true }).then((r) => r.blob())
+      .then((blob) => { st.iconBlob = blob; showIcon(blob); }).catch(() => {});
   }
 }
 
@@ -661,6 +689,8 @@ function setUpdate(on) {
   $('copy').hidden = false;
   $('copy').textContent = on ? 'Save a copy' : 'Update instead';
   $('copy').onclick = () => setUpdate(!on);
+  // Updating keeps the saved address; a copy gets the one of this page.
+  if (!st.dirty.url) $('url').value = on ? b.url : cleanURL(st.target.url);
   showSaveLabel();
 }
 
@@ -723,6 +753,7 @@ async function removeBookmark() {
 async function findPreview() {
   const hasImages = st.thumbs.some((c) => !c.shot && !c.failed && !c.current);
   if (!hasImages && !st.meta && isSavable(st.target.url)) {
+    const req = ++st.thumbReq;
     $('thumb-empty-actions').hidden = true;
     $('thumb-status').textContent = 'Looking for a preview…';
     spin(true);
@@ -730,8 +761,10 @@ async function findPreview() {
     spin(false);
     const shot = st.thumbs.filter((c) => c.shot);
     st.thumbs = st.thumbs.filter((c) => !c.shot && !c.url);
+    st.ti = st.thumbs.findIndex((c) => c.blob && c.blob === st.thumbBlob);
     buildThumbs({ withShot: false });
     st.thumbs.push(...shot);
+    if (req !== st.thumbReq) return; // you picked a picture meanwhile
   }
   startThumbs();
 }
@@ -774,7 +807,11 @@ function startThumbs() {
 }
 
 // showThumb shows candidate i. If it fails it moves on in direction dir.
-async function showThumb(i, dir = 1) {
+function showThumb(i, dir = 1) {
+  return (st.thumbLoading = loadThumb(i, dir));
+}
+
+async function loadThumb(i, dir) {
   const req = ++st.thumbReq;
   const n = st.thumbs.length;
   for (let k = 0; k < n; k++) {
@@ -788,7 +825,14 @@ async function showThumb(i, dir = 1) {
       if (req !== st.thumbReq) return;
       spin(false);
       return setThumb(c.blob, idx, !!c.current);
-    } catch {
+    } catch (e) {
+      if (c.current && !(e instanceof ApiError && e.status === 404)) {
+        // The saved picture is still there: don't replace it with another one.
+        if (req !== st.thumbReq) return;
+        spin(false);
+        st.thumbStarted = false; // offers "Find preview", which tries again
+        return showEmptyThumb('Could not load the saved picture', true);
+      }
       c.failed = true;
       if (req !== st.thumbReq) return;
     }
@@ -852,11 +896,16 @@ async function useScreenshot() {
   showThumb(idx, 1);
 }
 
-async function useFile(file) {
+function useFile(file) {
   if (!file || !/^image\//.test(file.type)) return;
+  st.thumbLoading = loadFile(file);
+}
+
+async function loadFile(file) {
   spin(true);
   try {
     const blob = await makeThumb(file, 'auto').catch(() => makeThumb(file, 'top'));
+    st.thumbReq++; // yours wins over a preview that is still loading
     st.thumbs.push({ label: 'Your image', blob, load: async () => blob });
     st.thumbStarted = true;
     setThumb(blob, st.thumbs.length - 1, false);
@@ -919,8 +968,23 @@ async function save(e) {
   e && e.preventDefault();
   if (st.saving || $('save').disabled) return;
   clearError();
+  if (!$('url').value.trim()) return showError('A URL is required.');
+  st.saving = true;
+  const btn = $('save');
+  btn.disabled = true;
+  $('save-label').textContent = 'Saving…';
+  // Without the list we don't know your last folder, or that this page is
+  // already saved. If loading it failed, try once more.
+  await st.library;
+  if (!st.libraryOk) await (st.library = loadLibrary());
+  if (!st.libraryOk) {
+    st.saving = false;
+    btn.disabled = !$('banner').hidden; // locked or signed out
+    return showSaveLabel();
+  }
+  await within(2000, st.pageRead);
+  fillText();
   const url = $('url').value.trim();
-  if (!url) return showError('A URL is required.');
   const body = {
     name: $('name').value.trim(),
     url,
@@ -928,9 +992,6 @@ async function save(e) {
     folderId: folderValue(),
   };
   body.tags = st.tags;
-  st.saving = true;
-  const btn = $('save');
-  btn.disabled = true;
   $('save-label').textContent = st.update ? 'Updating…' : 'Saving…';
   try {
     const updating = st.update && st.existing;
@@ -939,11 +1000,13 @@ async function save(e) {
       : await api('POST', '/api/bookmarks', body);
 
     const problems = [];
-    // Wait for a thumbnail that is still loading, so it isn't lost.
-    if (st.thumbBlob && !st.thumbIsCurrent) {
+    // The bookmark is safe now. Wait for pictures that are still loading.
+    await within(10000, picturesReady(updating));
+    // A copy needs its own upload of the saved picture.
+    if (st.thumbBlob && !(updating && st.thumbIsCurrent)) {
       await api('PUT', `/api/bookmarks/${b.id}/thumb`, st.thumbBlob).catch((err) => problems.push('the thumbnail (' + err.message + ')'));
     } else if (updating && st.thumbRemoved && st.existing.thumb) {
-      await api('DELETE', `/api/bookmarks/${b.id}/thumb`).catch(() => {});
+      await api('DELETE', `/api/bookmarks/${b.id}/thumb`).catch((err) => problems.push('the thumbnail change (' + err.message + ')'));
     }
     if (st.iconBlob && !(updating && st.existing.icon)) {
       await api('PUT', `/api/bookmarks/${b.id}/icon`, st.iconBlob).catch((err) => problems.push('the favicon (' + err.message + ')'));
@@ -957,8 +1020,13 @@ async function save(e) {
     {
       const key = urlKey(b.url || body.url);
       const { saved } = await chrome.storage.session.get('saved').catch(() => ({}));
-      if (saved && key && !saved.keys.includes(key)) {
-        await chrome.storage.session.set({ saved: { at: saved.at, keys: [...saved.keys, key] } }).catch(() => {});
+      // An update can change the address: forget the old one, unless a copy has it.
+      const old = updating ? urlKey(st.existing.url) : key;
+      const gone = old !== key && !st.bookmarks.some((x) => x.id !== b.id && urlKey(x.url) === old);
+      if (saved && key) {
+        const keys = new Set(saved.keys);
+        if (gone) keys.delete(old);
+        await chrome.storage.session.set({ saved: { at: saved.at, keys: [...keys.add(key)] } }).catch(() => {});
       }
     }
     showDone(b, updating, problems);
@@ -984,6 +1052,19 @@ async function save(e) {
   }
 }
 
+// within waits for a promise, but not longer than ms.
+function within(ms, promise) {
+  return Promise.race([Promise.resolve(promise).catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
+}
+
+async function picturesReady(updating) {
+  // An update that keeps its picture and favicon has nothing to look for.
+  const keeps = updating && st.existing.thumb && st.existing.icon;
+  if (!keeps) await st.preview;
+  await st.thumbLoading;
+  if (!(updating && st.existing.icon)) await st.iconLoading;
+}
+
 function showDone(b, updated, problems) {
   $('form').hidden = true;
   $('done').hidden = false;
@@ -991,7 +1072,7 @@ function showDone(b, updated, problems) {
   $('done-title').textContent = updated ? 'Updated in Crumbs' : 'Saved to Crumbs';
   const where = b.folderId != null ? folderPath(st.folders, b.folderId) : 'Uncategorized';
   let msg = `It’s in ${where}.`;
-  if (problems.length) msg += ' Could not upload ' + problems.join(' and ') + '.';
+  if (problems.length) msg += ' Could not save ' + problems.join(' and ') + '.';
   $('done-msg').textContent = msg;
   $('done-close').focus();
   if (st.s.closeAfterSave && !problems.length) closeSoon(1300);
@@ -1036,7 +1117,7 @@ function wireForm() {
     setLetter();
   });
   $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('form').requestSubmit(); } });
-  $('url').addEventListener('input', () => setLetter());
+  $('url').addEventListener('input', () => { st.dirty.url = true; setLetter(); });
   $('desc').addEventListener('input', () => { fitText($('desc'), 40); st.dirty.desc = true; updateDescFill(); });
   $('desc-fill').onclick = () => { setDesc(pageDescription().slice(0, 2000)); st.dirty.desc = true; updateDescFill(); };
 

@@ -8,6 +8,7 @@ const TOGGLES = ['autoDescription', 'autoThumbnail', 'rememberFolder', 'suggestT
 
 let s = null;
 let pendingServer = ''; // server being connected, before it is saved
+let checkId = 0;        // the running connection check; a newer step makes it stale
 
 init();
 
@@ -29,7 +30,12 @@ async function init() {
   document.querySelectorAll('.version').forEach((v) => { v.textContent = chrome.runtime.getManifest().version; });
   $('server-form').onsubmit = connect;
   $('login-form').onsubmit = login;
-  $('login-cancel').onclick = () => { clearMsg(); render(); };
+  $('login-cancel').onclick = () => {
+    clearMsg();
+    render();
+    // Opening the sign-in stopped a running check; finish it now.
+    if (s.server && $('status-pill').textContent === 'Checking…') checkConnection();
+  };
   $('choice-other').onclick = () => showLogin(pendingServer);
   $('switch').onclick = () => { pendingServer = s.server; showLogin(s.server); };
   $('disconnect').onclick = disconnect;
@@ -125,6 +131,7 @@ function pill(text, bad = false) {
 }
 
 function showLogin(server, intro) {
+  checkId++;
   clearMsg();
   only('login-form');
   $('login-title').textContent = s.server ? 'Sign in' : 'Found it. Now sign in.';
@@ -202,6 +209,7 @@ async function login(e) {
 }
 
 async function finish(server, { auth, token, user }) {
+  checkId++;
   // Signing in as someone else: retire the old token first.
   if (s.server && s.auth === 'token' && s.token && s.token !== token) {
     request(s.server, { method: 'POST', path: '/api/logout', token: s.token }).catch(() => {});
@@ -215,12 +223,16 @@ async function finish(server, { auth, token, user }) {
 }
 
 async function checkConnection() {
-  if (!(await hasServerPermission(s.server))) {
+  const id = ++checkId;
+  const allowed = await hasServerPermission(s.server);
+  if (id !== checkId) return;
+  if (!allowed) {
     pill('No permission', true);
     return showError('Chrome no longer lets the extension talk to ' + hostOf(s.server) + '. Disconnect and connect again.');
   }
   try {
     const state = await api('GET', '/api/state', undefined, { timeout: 8000 });
+    if (id !== checkId) return; // signing in or disconnected meanwhile
     if (state.locked) {
       pill('Locked', true);
       return showError(LOCKED_MSG);
@@ -237,12 +249,14 @@ async function checkConnection() {
     }
     pill('Connected');
   } catch (err) {
+    if (id !== checkId) return;
     pill(err instanceof ApiError && err.status === 423 ? 'Locked' : err instanceof ApiError && err.status === 0 ? 'Offline' : 'Problem', true);
     showError(err.message);
   }
 }
 
 async function disconnect() {
+  checkId++;
   clearMsg();
   if (s.auth === 'token' && s.token) {
     await request(s.server, { method: 'POST', path: '/api/logout', token: s.token, timeout: 5000 }).catch(() => {});
