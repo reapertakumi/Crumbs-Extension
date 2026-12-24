@@ -7,6 +7,25 @@ All notable changes to Crumbs for Chrome. The format follows
 Each version is published as a release with an installable zip:
 https://github.com/reapertakumi/Crumbs-Extension/releases
 
+## [Unreleased]
+
+### Changed
+- **A new popup.** The name and address sit under the thumbnail like the
+  finished crumb, with folder, tags and description in one box. Open Crumbs is
+  an icon at the top, and the server address shows when you point at your
+  profile picture.
+- **Tags** are always visible, with suggestions you can add in one click.
+- The thumbnail buttons are always visible, not only when you point at them.
+- The "already saved" notice no longer covers the thumbnail, and the trash
+  button is separate from **Update**.
+- **A new settings page.** A small preview shows what each switch does, the
+  connection and its buttons are in one bar, and the shortcuts list shows the
+  keys you have set. Before you connect, it only shows how to connect.
+
+### Fixed
+- **Save** is always on screen. Chrome cuts popups off at 600 pixels, and the
+  popup was taller than that.
+
 ## [1.0.5] - 2026-12-05
 
 ### Added

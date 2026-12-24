@@ -1,62 +1,44 @@
-/* Chrome cuts popups off at 600px tall and adds a scrollbar, so everything
-   here is sized to stay under that, even with the "already saved" notice
-   and the new-folder field showing. */
+/* Chrome cuts popups off at 600px tall. Only the middle (.scroll) grows and
+   scrolls; the header and the Save button always stay on screen. */
 
 body { width: 380px; }
-body.window { width: auto; max-width: 480px; margin: 0 auto; }
-/* Backstop: if something rare (a long error) still overflows, scroll without a bar. */
+body.window { width: auto; max-width: 480px; height: 100vh; margin: 0 auto; display: flex; flex-direction: column; }
+/* Backstop: if something rare still overflows, scroll without a bar. */
 html { scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
 
-.top {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px 6px 14px;
-}
+.top { flex: none; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 10px 0 14px; }
 .top .icon-btn { width: 32px; height: 32px; }
-.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 700; font-size: 16px; border-radius: 999px; }
-.me { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.me .avatar { --s: 26px; }
-.who { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.top .avatar { --s: 26px; margin-left: 4px; }
+.brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 700; font-size: 15.5px; border-radius: 999px; }
 
-.server-line {
-  margin: 0; padding: 0 14px 8px; text-align: center; line-height: 16px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+form { position: relative; display: flex; flex-direction: column; }
+.scroll {
+  display: flex; flex-direction: column; gap: 12px; max-height: 480px; padding: 0 14px;
+  overflow-y: auto; scrollbar-width: none;
 }
+.scroll::-webkit-scrollbar { display: none; }
+.scroll > * { flex: none; }
+.window form { flex: 1; min-height: 0; }
+.window .scroll { flex: 1; min-height: 0; max-height: none; }
 
-form { display: flex; flex-direction: column; gap: 8px; padding: 2px 14px 8px; }
-form input:not([type]), form select { height: 36px; }
-/* The description shows five lines. It has no scrollbar; longer text still
-   scrolls with the wheel, touchpad or keys. */
-form textarea {
-  height: calc(5 * 1.4em + 18px); min-height: calc(2 * 1.4em + 18px);
-  padding-top: 8px; padding-bottom: 8px; scrollbar-width: none;
-}
-form textarea::-webkit-scrollbar { display: none; }
-
-/* ---------- "already saved" notice, on top of the thumbnail ---------- */
-.banner {
-  position: absolute; z-index: 2; top: 8px; left: 8px; right: 8px;
-  padding: 6px 11px; border-radius: 12px;
-  background: rgba(0,0,0,.76); color: #fff; backdrop-filter: blur(6px);
-  font-size: 12.5px; line-height: 1.45;
-}
-.banner b { font-weight: 600; }
-.banner .link { color: #fff; font-size: 12.5px; }
-.banner.warn { box-shadow: inset 0 0 0 1px #fff; }
+/* ---------- notice: already saved, locked, signed out ---------- */
+.banner { padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 12.5px; line-height: 1.45; }
+.banner.saved { display: flex; align-items: center; gap: 8px; }
+.banner.saved svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.banner .link { font-size: 12.5px; font-weight: 600; }
+.banner.warn { box-shadow: inset 0 0 0 1px var(--fg); }
 
 /* ---------- thumbnail ---------- */
-.thumb {
-  position: relative; aspect-ratio: 16 / 9; overflow: hidden;
-  border: 1px solid var(--line); border-radius: var(--r); background: var(--soft);
-  outline: none;
-}
-.thumb.drop { border-color: var(--fg); border-style: dashed; }
+.thumb { position: relative; height: 156px; overflow: hidden; border-radius: 14px; background: var(--soft); outline: none; }
+.banner:not([hidden]) + .thumb { height: 124px; }
+.window .thumb, .window .banner:not([hidden]) + .thumb { height: auto; aspect-ratio: 16 / 9; }
+.thumb.drop { outline: 2px dashed var(--fg); outline-offset: -2px; }
 .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .thumb-empty {
   position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px;
   align-items: center; justify-content: center; padding: 12px; text-align: center;
 }
-.banner:not([hidden]) ~ .thumb-empty { padding-top: 48px; }
 .thumb-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .chip {
   display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px;
@@ -65,151 +47,142 @@ form textarea::-webkit-scrollbar { display: none; }
 }
 .chip:hover { background: var(--hover); }
 
-.thumb-bar {
-  position: absolute; z-index: 3; left: 8px; right: 8px; bottom: 8px;
-  display: flex; align-items: center; gap: 4px;
-  opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s;
-}
-.thumb:hover .thumb-bar, .thumb:focus-within .thumb-bar, .thumb-bar.show { opacity: 1; transform: none; }
-.tb, .thumb-count {
-  display: inline-grid; place-items: center; height: 30px; min-width: 30px;
-  border: 0; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; cursor: pointer;
-  backdrop-filter: blur(6px);
-}
-.tb:hover { background: rgba(0,0,0,.88); }
-.tb:disabled { opacity: .35; cursor: default; }
-.thumb-count { padding: 0 10px; font-size: 12px; font-weight: 500; cursor: default; }
+.thumb-bar { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 5px; }
+.tb, .pager { height: 30px; border: 0; border-radius: 999px; background: rgba(0,0,0,.74); color: #fff; }
+.tb { display: grid; place-items: center; width: 30px; padding: 0; cursor: pointer; }
+.tb:hover, .pager button:hover { background: #000; }
+.pager { display: flex; align-items: center; overflow: hidden; font-size: 12px; font-weight: 600; }
+.pager button { display: grid; place-items: center; width: 28px; height: 30px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.pager svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.thumb-count:first-child, #t-prev[hidden] + .thumb-count { padding: 0 11px; }
+.tb:focus-visible, .pager button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
 
 .spinner {
-  position: absolute; z-index: 3; bottom: 12px; left: 12px; width: 18px; height: 18px;
-  border: 2px solid var(--line); border-top-color: var(--fg); border-radius: 50%;
+  position: absolute; z-index: 3; top: 10px; right: 10px; width: 24px; height: 24px;
+  border: 3px solid rgba(0,0,0,.74); border-top-color: #fff; border-radius: 50%;
   animation: spin .8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ---------- fields ---------- */
-.field { display: flex; flex-direction: column; gap: 4px; }
-.label { display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; line-height: 16px; font-weight: 600; }
-.label .link { font-size: 12px; }
-.with-icon { position: relative; display: block; }
-.with-icon input { padding-left: 40px; }
+/* ---------- name and URL, like the finished crumb ---------- */
+.title { display: flex; flex-direction: column; gap: 1px; padding: 0 2px; }
+.title-row { display: flex; align-items: center; gap: 5px; }
+.title input#name, .title input#url {
+  padding: 0 4px; border: 0; border-radius: 6px; background: none; text-overflow: ellipsis;
+}
+.title input#name { flex: 1; height: 28px; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; }
+.title input#url { width: auto; height: 22px; margin-left: 25px; color: var(--muted); font-size: 12.5px; }
+.title input:hover, .title input:focus { background: var(--soft); }
+.title input#url:focus { color: var(--fg); }
 .fav-box {
-  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
-  display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px;
-  background: var(--soft); font-size: 11px; font-weight: 700; text-transform: uppercase; overflow: hidden;
+  display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 5px;
+  background: var(--hover); font-size: 11px; font-weight: 700; text-transform: uppercase; overflow: hidden;
 }
 .fav-box img { width: 20px; height: 20px; object-fit: contain; }
 .fav-box:has(img:not([hidden])) { background: transparent; }
 
-#folder-row .icon-btn.bordered { width: 36px; height: 36px; }
+/* ---------- folder, tags and description in one box ---------- */
+.group { border: 1px solid var(--line); border-radius: 14px; }
+.line { display: flex; gap: 11px; padding: 0 12px; }
+.line + .line { border-top: 1px solid var(--line); }
+.line:first-child { border-radius: 13px 13px 0 0; }
+.line:last-child { border-radius: 0 0 13px 13px; }
+.line:focus-within { background: var(--soft); }
+.line .grow { min-width: 0; }
+.line-icon { color: var(--muted); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.line input, .line textarea { border: 0; background: none; }
 
-.actions { display: flex; justify-content: space-between; gap: 8px; }
-/* Save fills the whole pill; on a saved page, Update takes 75% of it and the
-   trash button the other 25%. */
-.save-split { display: flex; width: 148px; }
-.save-split #save { flex: 1; min-width: 0; }
-.save-split:has(#remove:not([hidden])) #save { border-radius: 999px 0 0 999px; }
-#remove {
-  flex: 0 0 25%; display: grid; place-items: center; padding: 0 3px 0 0; cursor: pointer;
-  border: 1px solid var(--fg); border-left-color: var(--muted); border-radius: 0 999px 999px 0;
-  background: var(--fg); color: var(--bg);
+#folder-row { align-items: center; }
+.folder-pick { position: relative; flex: 1; min-width: 0; }
+.folder-pick input#folder { height: 42px; padding: 0 22px 0 0; cursor: pointer; text-overflow: ellipsis; }
+.folder-pick input#folder:focus { cursor: text; }
+.folder-pick::after {
+  content: ""; position: absolute; right: 4px; top: 50%; width: 7px; height: 7px; margin-top: -6px;
+  border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg); pointer-events: none;
 }
-#remove svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#remove:hover { opacity: .85; }
+
+/* popup.js sets top and max-height, so the menu always ends inside the popup. */
+.folder-menu {
+  position: absolute; z-index: 5; left: 14px; right: 14px; display: flex; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 32px rgba(0,0,0,.2);
+}
+.folder-list { flex: 1; min-width: 0; padding: 5px; overflow-y: auto; scrollbar-width: none; }
+.folder-list::-webkit-scrollbar { display: none; }
+.folder-list div { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 9px; cursor: pointer; }
+.folder-list div span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-list div svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.folder-list div[aria-selected="true"], .folder-list div:hover { background: var(--hover); }
+.folder-list .current { font-weight: 600; }
+.folder-list .new { font-weight: 500; }
+
+#tag-row { padding-top: 9px; padding-bottom: 9px; }
+#tag-row .line-icon { margin-top: 4px; }
+.tagbox { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: text; }
+.tag-chips { display: contents; }
+.tag {
+  display: inline-flex; align-items: center; max-width: 100%; height: 24px; padding: 0 2px 0 10px;
+  border-radius: 999px; background: var(--fg); color: var(--bg); font-size: 12.5px; font-weight: 500;
+}
+.tag span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag button {
+  display: grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1;
+}
+.tag button:hover { opacity: .7; }
+.tag button:focus-visible { outline-color: var(--bg); outline-offset: -2px; }
+.tagbox input#tag-input { flex: 1 0 74px; width: 74px; min-width: 74px; height: 24px; padding: 0; }
+.tag-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tag-suggest:empty { display: none; }
+.tag-suggest div {
+  max-width: 100%; height: 24px; padding: 0 9px; border: 1px dashed var(--muted); border-radius: 999px; color: var(--muted);
+  font-size: 12.5px; line-height: 22px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tag-suggest div[aria-selected="true"], .tag-suggest div:hover { border-style: solid; border-color: var(--fg); color: var(--fg); }
+
+#desc-row { padding-top: 10px; padding-bottom: 10px; }
+#desc-row .line-icon { margin-top: 2px; }
+#desc {
+  display: block; height: 60px; min-height: 0; padding: 0; border-radius: 0; resize: none;
+  font-size: 13.5px; line-height: 20px; scrollbar-width: none;
+}
+#desc::-webkit-scrollbar { display: none; }
+#desc-fill { display: block; margin-top: 4px; font-size: 12px; }
+
+/* ---------- buttons, always at the bottom ---------- */
+.actions { position: sticky; bottom: 0; flex: none; display: flex; gap: 8px; padding: 12px 14px 14px; background: var(--bg); }
+.actions .btn { height: 44px; }
+#save { flex: 1; gap: 10px; font-size: 14.5px; font-weight: 600; }
+.hint { font-size: 12px; font-weight: 500; opacity: .72; }
+#remove { min-width: 44px; padding: 0 13px; font-size: 13.5px; font-weight: 600; }
 /* First click arms it: it turns red, and a second click removes. */
 #remove.armed { background: var(--danger); border-color: var(--danger); color: var(--bg); }
 
 /* Errors float above the buttons instead of pushing the popup taller. */
 .error {
-  position: fixed; z-index: 10; left: 14px; right: 14px; bottom: 82px;
+  position: absolute; z-index: 10; left: 14px; right: 14px; bottom: 70px;
   padding: 9px 12px; border: 1px solid var(--danger); border-radius: var(--r-sm);
   background: var(--bg); box-shadow: var(--shadow); line-height: 1.4;
 }
 
 /* ---------- connect / done ---------- */
-.empty-state {
-  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
-  padding: 18px 26px 26px;
-}
-.empty-state h2 { font-size: 17px; }
-.empty-state p { margin: 0 0 6px; }
+.btn.big { height: 44px; font-weight: 600; }
+.connect { display: flex; flex-direction: column; gap: 10px; padding: 14px 24px 26px; }
+.connect h1 { margin-top: 6px; font-size: 21px; letter-spacing: -.02em; }
+.connect p { margin: 0 0 8px; line-height: 1.5; }
+.connect b { color: var(--fg); font-weight: 600; overflow-wrap: anywhere; }
+
+.done { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 26px 28px; text-align: center; }
+.done h1 { font-size: 18px; }
+.done p { margin: 0 0 10px; max-width: 100%; font-size: 13.5px; overflow-wrap: anywhere; }
+.done-pic { position: relative; margin-bottom: 14px; }
+.done-pic img { display: block; width: 168px; height: 94px; border-radius: 12px; object-fit: cover; }
 .done-check {
-  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
-  background: var(--fg); color: var(--bg);
-  animation: pop .35s cubic-bezier(.2, .8, .2, 1.3);
+  display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid var(--bg); border-radius: 50%;
+  background: var(--fg); color: var(--bg); animation: pop .35s cubic-bezier(.2, .8, .2, 1.3);
 }
+.done-pic img:not([hidden]) + .done-check { position: absolute; right: -14px; bottom: -14px; }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .done-check, .spinner { animation: none; }
 }
-
-/* ---------- folder: type to find a folder, or create one ---------- */
-/* The label sits over the folder field, not over the tag icon left of it. */
-.folder-label { padding-left: 44px; }
-.folder-pick { position: relative; flex: 1; min-width: 0; }
-.folder-pick input#folder { padding-right: 30px; cursor: pointer; text-overflow: ellipsis; }
-.folder-pick input#folder:focus { cursor: text; }
-.folder-pick::after {
-  content: ""; position: absolute; right: 14px; top: 50%; width: 6px; height: 6px; margin-top: -5px;
-  border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
-  transform: rotate(45deg); pointer-events: none;
-}
-.folder-menu {
-  position: absolute; z-index: 5; left: 44px; right: 0; top: calc(100% + 6px);
-  padding: 4px; border: 1px solid var(--line); border-radius: var(--r-sm);
-  background: var(--bg); box-shadow: 0 8px 24px rgba(0,0,0,.18);
-}
-.folder-list { max-height: 240px; overflow-y: auto; scrollbar-width: none; }
-.folder-list::-webkit-scrollbar { display: none; }
-.folder-list div {
-  padding: 6px 10px; border-radius: 6px; cursor: pointer;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.folder-list div[aria-selected="true"], .folder-list div:hover { background: var(--line); }
-.folder-list .current { font-weight: 600; }
-.folder-list .new { color: var(--muted); }
-.folder-list .none { color: var(--muted); cursor: default; }
-.folder-list .none:hover { background: none; }
-
-/* ---------- tags: an icon left of the folder picker, opening a menu ---------- */
-#folder-row .tag-btn { position: relative; flex: none; }
-#folder-row .tag-btn[aria-expanded="true"] { border-color: var(--fg); }
-.tag-count {
-  position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px;
-  display: grid; place-items: center; border-radius: 999px;
-  background: var(--fg); color: var(--bg); font-size: 10.5px; font-weight: 700; line-height: 1;
-}
-.field:has(#tag-menu) { position: relative; }
-.field:has(#folder-menu) { position: relative; }
-.tag-menu {
-  position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 6px);
-  padding: 4px; border: 1px solid var(--line); border-radius: var(--r-sm);
-  background: var(--bg); box-shadow: 0 8px 24px rgba(0,0,0,.18);
-}
-.tagbox {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 34px; padding: 4px 6px;
-  border-radius: 6px; cursor: text;
-}
-.tag-chips { display: contents; }
-.tag {
-  flex: none; display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 3px 0 8px;
-  border-radius: 999px; background: var(--hover); font-size: 12.5px; white-space: nowrap;
-}
-.tag button {
-  display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%;
-  background: none; color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1;
-}
-.tag button:hover { background: var(--line); color: var(--fg); }
-.tagbox input#tag-input { flex: 1 0 90px; min-width: 90px; height: 24px; padding: 0 4px; border: 0; background: none; }
-.tag-suggest {
-  max-height: 176px; overflow-y: auto; scrollbar-width: none;
-  margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line);
-}
-.tag-suggest:empty { display: none; }
-.tag-suggest::-webkit-scrollbar { display: none; }
-.tag-suggest div {
-  padding: 6px 10px; border-radius: 6px; cursor: pointer;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.tag-suggest div[aria-selected="true"], .tag-suggest div:hover { background: var(--line); }
-.tag-suggest .new { color: var(--muted); }

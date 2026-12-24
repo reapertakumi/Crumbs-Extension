@@ -34,6 +34,8 @@ const st = {
   folderIdx: 0,         // highlighted row in the folder list
 };
 
+const CHECK = '<svg width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg>';
+
 // ---------- start ----------
 
 init().catch((e) => showError(e.message || String(e)));
@@ -44,6 +46,7 @@ async function init() {
   $('connect-btn').onclick = () => { chrome.runtime.openOptionsPage(); closeSoon(0); };
   $('brand').onclick = (e) => { e.preventDefault(); openCrumbs(); };
   $('open').onclick = openCrumbs;
+  if (/mac/i.test(navigator.platform)) $('save-hint').textContent = '⌘ ↵';
   $('done-open').onclick = openCrumbs;
   $('done-close').onclick = () => closeSoon(0);
 
@@ -125,6 +128,7 @@ async function loadLibrary() {
   }
   findExisting();
   fillFolders();
+  showSuggest();
 }
 
 // refreshLibrary reloads the bookmarks without touching what the user typed.
@@ -214,19 +218,25 @@ function folderMenuOpen() { return !$('folder-menu').hidden; }
 
 function openFolderMenu(keepText = false) {
   if (folderMenuOpen()) return;
-  closeTagMenu();
   $('folder-menu').hidden = false;
   $('folder').setAttribute('aria-expanded', 'true');
   if (!keepText) $('folder').value = '';
-  $('folder').placeholder = folderName(st.folderId);
   showFolders();
+}
+
+// placeFolderMenu puts the list right under the folder row, ending inside the popup.
+function placeFolderMenu() {
+  if (!folderMenuOpen()) return;
+  const form = $('form').getBoundingClientRect();
+  const top = $('folder-row').getBoundingClientRect().bottom - form.top + 4;
+  $('folder-menu').style.top = top + 'px';
+  $('folder-menu').style.maxHeight = Math.max(120, form.height - top - 10) + 'px';
 }
 
 function closeFolderMenu(focus = false) {
   if (!folderMenuOpen()) return;
   $('folder-menu').hidden = true;
   $('folder').setAttribute('aria-expanded', 'false');
-  $('folder').placeholder = 'Find or create a folder';
   setFolder(st.folderId); // put the chosen name back
   if (focus) $('folder').focus();
 }
@@ -238,7 +248,7 @@ function showFolders() {
   if (!q) {
     // The whole tree, indented, like before.
     items.push({ id: null, label: 'Uncategorized' });
-    for (const f of folderTree(st.folders)) items.push({ id: f.id, label: ' '.repeat(f.depth) + f.name });
+    for (const f of folderTree(st.folders)) items.push({ id: f.id, label: f.name, depth: f.depth });
   } else {
     // Matches by name, shown with their full path, names starting with the text first.
     const hits = st.folders
@@ -255,14 +265,21 @@ function showFolders() {
   items.forEach((it) => {
     const d = document.createElement('div');
     d.setAttribute('role', 'option');
-    d.textContent = it.label;
+    const name = document.createElement('span');
+    name.textContent = name.title = it.label;
+    d.append(name);
+    if (it.depth) d.style.paddingLeft = 10 + Math.min(it.depth, 8) * 18 + 'px';
     if (it.create) d.className = 'new';
-    else if (it.id === st.folderId) d.className = 'current';
+    else if (it.id === st.folderId) {
+      d.className = 'current';
+      d.insertAdjacentHTML('beforeend', CHECK);
+    }
     d.onmousedown = (e) => { e.preventDefault(); pickFolder(it); };
     d._item = it;
     box.append(d);
   });
   // Typing highlights the best match; with no text, the current folder.
+  placeFolderMenu();
   st.folderIdx = q ? 0 : Math.max(0, items.findIndex((it) => !it.create && it.id === st.folderId));
   markFolders();
 }
@@ -341,46 +358,25 @@ function renderTags() {
   for (const t of st.tags) {
     const chip = document.createElement('span');
     chip.className = 'tag';
-    chip.append(t);
+    const name = document.createElement('span');
+    name.textContent = name.title = t;
+    chip.append(name);
     const x = document.createElement('button');
     x.type = 'button';
     x.textContent = '×';
     x.title = 'Remove ' + t;
     x.setAttribute('aria-label', 'Remove tag ' + t);
-    x.onclick = () => { removeTag(t); $('tag-input').focus(); showSuggest(); };
+    x.onclick = () => { removeTag(t); $('tag-input').focus(); };
     chip.append(x);
     box.append(chip);
   }
-  $('tag-input').placeholder = st.tags.length ? '' : 'Add a tag';
-  const n = $('tag-count');
-  n.hidden = !st.tags.length;
-  n.textContent = st.tags.length;
-  $('tag-btn').title = st.tags.length ? 'Tags: ' + st.tags.join(', ') : 'Tags';
-}
-
-function tagMenuOpen() { return !$('tag-menu').hidden; }
-
-function openTagMenu() {
-  closeFolderMenu();
-  $('tag-menu').hidden = false;
-  $('tag-btn').setAttribute('aria-expanded', 'true');
-  $('tag-input').focus();
   showSuggest();
-}
-
-function closeTagMenu(focusBtn = false) {
-  if (!tagMenuOpen()) return;
-  addTag($('tag-input').value);
-  $('tag-menu').hidden = true;
-  $('tag-btn').setAttribute('aria-expanded', 'false');
-  if (focusBtn) $('tag-btn').focus();
 }
 
 function addTag(raw) {
   const t = cleanTag(raw);
   $('tag-input').value = '';
-  hideSuggest();
-  if (!t || st.tags.includes(t) || st.tags.length >= 20) return;
+  if (!t || st.tags.includes(t) || st.tags.length >= 20) return showSuggest();
   st.tags.push(t);
   renderTags();
 }
@@ -390,6 +386,8 @@ function removeTag(t) {
   renderTags();
 }
 
+// showSuggest fills the one row of suggestions under the tags: the most used
+// tags, or the ones that match while typing.
 function showSuggest() {
   const q = cleanTag($('tag-input').value);
   const list = (st.s.suggestTags ? knownTags() : []).filter((t) => !st.tags.includes(t) && (!q || t.includes(q)))
@@ -397,21 +395,23 @@ function showSuggest() {
     .slice(0, 8);
   const box = $('tag-suggest');
   box.textContent = '';
-  const items = list.map((t) => ({ t, label: t }));
-  if (q && !list.includes(q) && !st.tags.includes(q)) items.push({ t: q, label: `Add “${q}”`, isNew: true });
+  const items = list.map((t) => ({ t, label: '+ ' + t }));
+  const fresh = q && !list.includes(q) && !st.tags.includes(q);
+  if (fresh) items.splice(2, 0, { t: q, label: `Add “${q}”` });
   st.sugIdx = q ? 0 : -1;
   if (!items.length) return hideSuggest();
-  items.forEach((it, i) => {
+  items.forEach((it) => {
     const d = document.createElement('div');
     d.setAttribute('role', 'option');
     d.textContent = it.label;
     d.dataset.tag = it.t;
-    if (it.isNew) d.className = 'new';
     // mousedown, so the input keeps focus.
     d.onmousedown = (e) => { e.preventDefault(); addTag(it.t); };
     box.append(d);
   });
-  box.hidden = false;
+  // Keep the ones that fit on the first row.
+  const top = box.firstChild.offsetTop;
+  [...box.children].forEach((d) => { if (d.offsetTop > top) d.remove(); });
   $('tag-input').setAttribute('aria-expanded', 'true');
   markSuggest();
 }
@@ -443,13 +443,14 @@ function tagKey(e) {
     e.preventDefault();
     const pick = open && st.sugIdx >= 0 ? opts[st.sugIdx].dataset.tag : input.value;
     addTag(pick);
-    showSuggest();
   } else if (e.key === 'Backspace' && !input.value && st.tags.length) {
     removeTag(st.tags[st.tags.length - 1]);
-  } else if (e.key === 'Escape') {
+  } else if (e.key === 'Escape' && input.value) {
+    // Clears what was typed; with nothing typed, Escape closes the popup.
     e.preventDefault();
     e.stopPropagation();
-    closeTagMenu(true);
+    input.value = '';
+    showSuggest();
   }
 }
 
@@ -482,15 +483,12 @@ function setUpdate(on) {
   if (!b) return;
   $('remove').hidden = !on;
   disarmRemove();
-  const where = b.folderId != null ? ' in <b>' + esc(folderPath(st.folders, b.folderId)) + '</b>' : '';
   if (on) {
-    banner(`Already in Crumbs${where}. Saving updates it. <button type="button" class="link" id="as-new">Save a new copy instead</button>`);
-    $('as-new').onclick = () => setUpdate(false);
-    $('save').textContent = 'Update';
+    savedBanner('Already in your jar', 'Save a copy', () => setUpdate(false));
+    $('save-label').textContent = 'Update';
   } else {
-    banner(`This will be a second copy. <button type="button" class="link" id="as-update">Update the saved one instead</button>`);
-    $('as-update').onclick = () => setUpdate(true);
-    $('save').textContent = 'Save';
+    savedBanner('This will be a second copy.', 'Update instead', () => setUpdate(true));
+    $('save-label').textContent = 'Save';
   }
 }
 
@@ -503,6 +501,7 @@ let armTimer = 0;
 function disarmRemove() {
   clearTimeout(armTimer);
   $('remove').classList.remove('armed');
+  $('remove-label').hidden = true;
   $('remove').title = 'Remove from Crumbs';
   $('remove').setAttribute('aria-label', 'Remove from Crumbs');
 }
@@ -513,6 +512,7 @@ async function removeBookmark() {
   if (!b || st.saving) return;
   if (!btn.classList.contains('armed')) {
     btn.classList.add('armed');
+    $('remove-label').hidden = false;
     btn.title = 'Click again to remove';
     btn.setAttribute('aria-label', 'Click again to remove');
     armTimer = setTimeout(disarmRemove, 3000);
@@ -538,6 +538,7 @@ async function removeBookmark() {
   }
   $('form').hidden = true;
   $('done').hidden = false;
+  showDonePic(false);
   $('done-title').textContent = 'Removed from Crumbs';
   $('done-msg').textContent = 'It’s in the Trash in Crumbs if you want it back.';
   if (st.s.closeAfterSave) closeSoon(1300);
@@ -647,7 +648,7 @@ function updateThumbBar() {
   $('t-next').hidden = !many;
   const c = st.thumbs[st.ti];
   $('thumb-count').textContent = c ? (c.label === 'Image' ? '' : c.label + (many ? ' · ' : '')) + (many ? `${pos + 1} / ${live.length}` : '') : 'Your image';
-  $('thumb-count').hidden = !$('thumb-count').textContent;
+  $('pager').hidden = !$('thumb-count').textContent;
   $('t-shot').hidden = !canScreenshot() || (c && c.shot);
 }
 
@@ -756,14 +757,13 @@ async function save(e) {
     folderId: folderValue(),
   };
   // A tag still being typed counts too.
-  closeTagMenu();
   addTag($('tag-input').value);
   body.tags = st.tags;
   st.saving = true;
   const btn = $('save');
-  const label = btn.textContent;
+  const label = $('save-label').textContent;
   btn.disabled = true;
-  btn.textContent = st.update ? 'Updating…' : 'Saving…';
+  $('save-label').textContent = st.update ? 'Updating…' : 'Saving…';
   try {
     const updating = st.update && st.existing;
     const b = updating
@@ -796,7 +796,7 @@ async function save(e) {
     showDone(b, updating, problems);
   } catch (err) {
     btn.disabled = false;
-    btn.textContent = label;
+    $('save-label').textContent = label;
     if (err instanceof ApiError && err.status === 409) {
       // The server's duplicate rule said no. Offer to update the saved one.
       await refreshLibrary();
@@ -819,13 +819,20 @@ async function save(e) {
 function showDone(b, updated, problems) {
   $('form').hidden = true;
   $('done').hidden = false;
+  showDonePic(!!st.thumbBlob);
   $('done-title').textContent = updated ? 'Updated in Crumbs' : 'Saved to Crumbs';
   const where = b.folderId != null ? folderPath(st.folders, b.folderId) : 'Uncategorized';
-  let msg = `“${b.name}” is in ${where}.`;
+  let msg = `It’s in ${where}.`;
   if (problems.length) msg += ' Could not upload ' + problems.join(' and ') + '.';
   $('done-msg').textContent = msg;
   $('done-close').focus();
   if (st.s.closeAfterSave && !problems.length) closeSoon(1300);
+}
+
+// showDonePic shows the saved thumbnail behind the check mark.
+function showDonePic(on) {
+  $('done-thumb').hidden = !on;
+  if (on) $('done-thumb').src = $('thumb-img').src;
 }
 
 // ---------- wiring ----------
@@ -855,14 +862,15 @@ function wireForm() {
     }
     showSuggest();
   });
-  $('tag-btn').onclick = () => (tagMenuOpen() ? closeTagMenu(true) : openTagMenu());
-  // Clicking anywhere else closes the menu, keeping a tag that was being typed.
+  // Leaving the field keeps a tag that was being typed.
+  $('tag-input').addEventListener('blur', () => { if ($('tag-input').value) addTag($('tag-input').value); });
+  $('scroll').addEventListener('scroll', placeFolderMenu);
+  window.addEventListener('resize', placeFolderMenu);
+  // Clicking anywhere else closes the folder menu.
   document.addEventListener('mousedown', (e) => {
-    if (tagMenuOpen() && !e.target.closest('#tag-menu, #tag-btn')) closeTagMenu();
     if (folderMenuOpen() && !e.target.closest('#folder-menu, #folder')) closeFolderMenu();
   });
   document.addEventListener('focusin', (e) => {
-    if (tagMenuOpen() && !e.target.closest('#tag-menu, #tag-btn')) closeTagMenu();
     if (folderMenuOpen() && !e.target.closest('#folder-menu, #folder')) closeFolderMenu();
   });
   // The error floats over the form: click it, or keep typing, to dismiss it.
@@ -913,16 +921,14 @@ function showConnect(html) {
 function showWho() {
   const s = st.s;
   const name = s.auth === 'guest' ? 'Guest' : (s.user && (s.user.displayName || s.user.username)) || '';
-  $('who').textContent = name;
-  $('me').title = name ? 'Signed in to Crumbs as ' + name : '';
-  $('me').hidden = false;
-  fillAvatar($('avatar'), s.auth === 'guest' ? null : s.user, name || 'Guest');
-  // The server's address, at the bottom.
   let addr = s.server;
   try { const u = new URL(s.server); addr = u.host + u.pathname.replace(/\/$/, ''); } catch { /* as typed */ }
-  $('server-line').textContent = addr;
-  $('server-line').title = s.server;
-  $('server-line').hidden = false;
+  const label = (name ? 'Signed in as ' + name + ' on ' : 'Connected to ') + addr;
+  $('avatar').title = label;
+  $('avatar').setAttribute('aria-label', label);
+  $('avatar').hidden = false;
+  $('open').hidden = false;
+  fillAvatar($('avatar'), s.auth === 'guest' ? null : s.user, name || 'Guest');
 }
 
 // refreshUser picks up a new name or profile picture changed in Crumbs.
@@ -945,7 +951,15 @@ function banner(html, warn = false) {
   const b = $('banner');
   b.innerHTML = html;
   b.classList.toggle('warn', warn);
+  b.classList.remove('saved');
   b.hidden = false;
+}
+
+// savedBanner is the one-line notice on a page that's already saved.
+function savedBanner(text, action, onAction) {
+  banner(CHECK + '<span class="grow">' + esc(text) + '</span><button type="button" class="link">' + esc(action) + '</button>');
+  $('banner').classList.add('saved');
+  $('banner').querySelector('button').onclick = onAction;
 }
 
 function showError(msg) {

@@ -39,7 +39,8 @@
     <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.2"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h9"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-open" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
   </svg>
@@ -50,121 +51,118 @@
       <span>Crumbs</span>
     </a>
     <span class="grow"></span>
-    <span class="me" id="me" hidden>
-      <span class="who small" id="who"></span>
-      <span class="avatar" id="avatar"></span>
-    </span>
+    <button class="icon-btn" id="open" title="Open Crumbs" aria-label="Open Crumbs" hidden>
+      <svg width="17" height="17"><use href="#i-open"/></svg>
+    </button>
     <button class="icon-btn" id="settings" title="Settings" aria-label="Settings">
       <svg width="18" height="18"><use href="#i-gear"/></svg>
     </button>
+    <span class="avatar" id="avatar" role="img" hidden></span>
   </header>
 
   <!-- Not connected yet -->
-  <section class="empty-state" id="connect" hidden>
-    <svg class="logo big" width="56" height="56"><use href="#i-logo"/></svg>
-    <h2>Connect to your Crumbs</h2>
-    <p class="muted" id="connect-msg">Tell the extension where your Crumbs bookmark manager lives, for example <b>http://raspberrypi.local:9099</b>.</p>
-    <button class="btn primary" id="connect-btn">Open settings</button>
+  <section class="connect" id="connect" hidden>
+    <svg class="logo" width="48" height="48"><use href="#i-logo"/></svg>
+    <h1>Where is your jar?</h1>
+    <p class="muted" id="connect-msg">Tell the extension the address you open Crumbs at, for example <b>raspberrypi.local:9099</b>.</p>
+    <button class="btn primary big" id="connect-btn">Connect to Crumbs</button>
   </section>
 
   <!-- The form -->
   <form id="form" hidden autocomplete="off">
-    <div class="thumb" id="thumb" tabindex="-1">
-      <img id="thumb-img" alt="" hidden>
+    <div class="scroll" id="scroll">
       <div class="banner" id="banner" hidden></div>
-      <div class="thumb-empty" id="thumb-empty">
-        <span class="muted small" id="thumb-status">Finding a preview…</span>
-        <div class="thumb-actions" id="thumb-empty-actions" hidden>
-          <button type="button" class="chip" id="t-find"><svg width="14" height="14"><use href="#i-sparkle"/></svg>Find preview</button>
-          <button type="button" class="chip" id="t-shot2"><svg width="14" height="14"><use href="#i-camera"/></svg>Screenshot</button>
-          <button type="button" class="chip" id="t-upload2"><svg width="14" height="14"><use href="#i-upload"/></svg>Upload</button>
+
+      <div class="thumb" id="thumb" tabindex="-1">
+        <img id="thumb-img" alt="" hidden>
+        <div class="thumb-empty" id="thumb-empty">
+          <span class="muted small" id="thumb-status">Finding a preview…</span>
+          <div class="thumb-actions" id="thumb-empty-actions" hidden>
+            <button type="button" class="chip" id="t-find"><svg width="14" height="14"><use href="#i-sparkle"/></svg>Find preview</button>
+            <button type="button" class="chip" id="t-shot2"><svg width="14" height="14"><use href="#i-camera"/></svg>Screenshot</button>
+            <button type="button" class="chip" id="t-upload2"><svg width="14" height="14"><use href="#i-upload"/></svg>Upload</button>
+          </div>
         </div>
+        <div class="spinner" id="thumb-spin" hidden></div>
+        <div class="thumb-bar" id="thumb-bar" hidden>
+          <span class="pager" id="pager">
+            <button type="button" id="t-prev" title="Previous image" aria-label="Previous image"><svg width="14" height="14"><use href="#i-left"/></svg></button>
+            <span class="thumb-count" id="thumb-count"></span>
+            <button type="button" id="t-next" title="Next image" aria-label="Next image"><svg width="14" height="14"><use href="#i-right"/></svg></button>
+          </span>
+          <span class="grow"></span>
+          <button type="button" class="tb" id="t-shot" title="Use a screenshot of the page" aria-label="Screenshot"><svg width="16" height="16"><use href="#i-camera"/></svg></button>
+          <button type="button" class="tb" id="t-upload" title="Upload your own image (or paste one)" aria-label="Upload image"><svg width="16" height="16"><use href="#i-upload"/></svg></button>
+          <button type="button" class="tb" id="t-remove" title="No thumbnail" aria-label="Remove thumbnail"><svg width="16" height="16"><use href="#i-x"/></svg></button>
+        </div>
+        <input type="file" id="t-file" accept="image/*" hidden>
       </div>
-      <div class="spinner" id="thumb-spin" hidden></div>
-      <div class="thumb-bar" id="thumb-bar" hidden>
-        <span class="thumb-count" id="thumb-count"></span>
-        <span class="grow"></span>
-        <button type="button" class="tb" id="t-prev" title="Previous image" aria-label="Previous image"><svg width="16" height="16"><use href="#i-left"/></svg></button>
-        <button type="button" class="tb" id="t-next" title="Next image" aria-label="Next image"><svg width="16" height="16"><use href="#i-right"/></svg></button>
-        <button type="button" class="tb" id="t-shot" title="Use a screenshot of the page" aria-label="Screenshot"><svg width="16" height="16"><use href="#i-camera"/></svg></button>
-        <button type="button" class="tb" id="t-upload" title="Upload your own image (or paste one)" aria-label="Upload image"><svg width="16" height="16"><use href="#i-upload"/></svg></button>
-        <button type="button" class="tb" id="t-remove" title="No thumbnail" aria-label="Remove thumbnail"><svg width="16" height="16"><use href="#i-x"/></svg></button>
-      </div>
-      <input type="file" id="t-file" accept="image/*" hidden>
-    </div>
 
-    <div class="field">
-      <span class="label" id="name-label">Name</span>
-      <span class="with-icon">
-        <span class="fav-box" id="fav-box" title="Favicon"><img id="fav" alt="" hidden><span id="fav-letter"></span></span>
-        <input id="name" maxlength="300" placeholder="Page title" required aria-labelledby="name-label">
-      </span>
-    </div>
-
-    <div class="field">
-      <span class="label" id="url-label">URL</span>
-      <input id="url" maxlength="4096" placeholder="https://" required spellcheck="false" aria-labelledby="url-label">
-    </div>
-
-    <div class="field">
-      <span class="label folder-label" id="folder-label">Folder</span>
-      <div class="row" id="folder-row">
-        <button type="button" class="icon-btn bordered tag-btn" id="tag-btn" title="Tags" aria-label="Tags"
-                aria-haspopup="dialog" aria-expanded="false" aria-controls="tag-menu">
-          <svg width="16" height="16"><use href="#i-tag"/></svg><span class="tag-count" id="tag-count" hidden></span>
-        </button>
-        <span class="folder-pick">
-          <input id="folder" aria-labelledby="folder-label" maxlength="100" spellcheck="false" autocomplete="off" placeholder="Find or create a folder"
-                 role="combobox" aria-autocomplete="list" aria-controls="folder-list" aria-expanded="false">
+      <div class="title">
+        <span class="title-row">
+          <span class="fav-box" id="fav-box" title="Favicon"><img id="fav" alt="" hidden><span id="fav-letter"></span></span>
+          <input id="name" maxlength="300" placeholder="Page title" required aria-label="Name" title="Name">
         </span>
+        <input id="url" maxlength="4096" placeholder="https://" required spellcheck="false" aria-label="URL" title="URL">
       </div>
-      <div class="tag-menu" id="tag-menu" role="dialog" aria-label="Tags" hidden>
-        <div class="tagbox" id="tagbox">
-          <span class="tag-chips" id="tag-chips"></span>
-          <input id="tag-input" maxlength="40" placeholder="Add a tag" spellcheck="false"
-                 role="combobox" aria-autocomplete="list" aria-controls="tag-suggest" aria-expanded="false">
+
+      <div class="group">
+        <div class="line" id="folder-row">
+          <svg class="line-icon" width="16" height="16"><use href="#i-folder"/></svg>
+          <span class="folder-pick">
+            <input id="folder" aria-label="Folder" maxlength="100" spellcheck="false" autocomplete="off" placeholder="Find or create a folder"
+                   role="combobox" aria-autocomplete="list" aria-controls="folder-list" aria-expanded="false">
+          </span>
         </div>
-        <div class="tag-suggest" id="tag-suggest" role="listbox"></div>
-      </div>
-      <div class="folder-menu" id="folder-menu" hidden>
-        <div class="folder-list" id="folder-list" role="listbox" aria-label="Folders"></div>
+        <div class="line" id="tag-row">
+          <svg class="line-icon" width="16" height="16"><use href="#i-tag"/></svg>
+          <div class="grow">
+            <div class="tagbox" id="tagbox">
+              <span class="tag-chips" id="tag-chips"></span>
+              <input id="tag-input" maxlength="40" placeholder="Add a tag" aria-label="Add a tag" spellcheck="false"
+                     role="combobox" aria-autocomplete="list" aria-controls="tag-suggest" aria-expanded="false">
+            </div>
+            <div class="tag-suggest" id="tag-suggest" role="listbox" aria-label="Suggested tags"></div>
+          </div>
+        </div>
+        <div class="line" id="desc-row">
+          <svg class="line-icon" width="16" height="16"><use href="#i-note"/></svg>
+          <div class="grow">
+            <textarea id="desc" rows="3" maxlength="2000" placeholder="A note for future you" aria-label="Description"></textarea>
+            <button type="button" class="link" id="desc-fill" hidden>Fill from page</button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="field">
-      <span class="label" id="desc-label">Description
-        <button type="button" class="link" id="desc-fill" hidden>Fill from page</button>
-      </span>
-      <textarea id="desc" rows="2" maxlength="2000" placeholder="A note for future you" aria-label="Description"></textarea>
+    <!-- Outside the scrolling part, so it isn't cut off by it. -->
+    <div class="folder-menu" id="folder-menu" hidden>
+      <div class="folder-list" id="folder-list" role="listbox" aria-label="Folders"></div>
     </div>
 
     <p class="error" id="error" role="alert" hidden></p>
 
     <footer class="actions">
-      <button type="button" class="btn" id="open">
-        <svg width="16" height="16"><use href="#i-open"/></svg>Open Crumbs
+      <button type="button" class="btn" id="remove" title="Remove from Crumbs" aria-label="Remove from Crumbs" hidden>
+        <svg width="16" height="16"><use href="#i-trash"/></svg><span id="remove-label" hidden>Remove?</span>
       </button>
-      <span class="save-split">
-        <button type="submit" class="btn primary" id="save">Save</button>
-        <button type="button" id="remove" title="Remove from Crumbs" aria-label="Remove from Crumbs" hidden>
-          <svg width="16" height="16"><use href="#i-trash"/></svg>
-        </button>
-      </span>
+      <button type="submit" class="btn primary" id="save"><span id="save-label">Save</span><span class="hint" id="save-hint" aria-hidden="true">Ctrl ↵</span></button>
     </footer>
   </form>
 
   <!-- Saved -->
-  <section class="empty-state" id="done" hidden>
-    <span class="done-check"><svg width="30" height="30"><use href="#i-check"/></svg></span>
-    <h2 id="done-title">Saved to Crumbs</h2>
+  <section class="done" id="done" hidden>
+    <span class="done-pic" id="done-pic">
+      <img id="done-thumb" alt="" hidden>
+      <span class="done-check"><svg width="18" height="18"><use href="#i-check"/></svg></span>
+    </span>
+    <h1 id="done-title">Saved to Crumbs</h1>
     <p class="muted" id="done-msg"></p>
     <div class="row center">
-      <button class="btn" id="done-open">Open Crumbs</button>
+      <button class="btn" id="done-open"><svg width="15" height="15"><use href="#i-open"/></svg>Open Crumbs</button>
       <button class="btn primary" id="done-close">Done</button>
     </div>
   </section>
-
-  <p class="server-line muted small" id="server-line" hidden></p>
 
   <script type="module" src="popup.js"></script>
 </body>

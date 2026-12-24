@@ -34,14 +34,14 @@ manager itself with a key, set one for **Open the Crumbs bookmark manager** on
 | **Name** | The page's title, without the "- YouTube" style suffixes. |
 | **URL** | The page address, with tracking junk like `?utm_source=` removed. |
 | **Folder** | Your Crumbs folders and subfolders. Starts with the folder you used last. Click it and type to find a folder, or pick **Create "name"** to make a new one. |
-| **Tags** | The tag icon left of the folder. Type a tag and press Enter or a comma. Suggests the tags you already use. |
+| **Tags** | Type a tag and press Enter or a comma, or click one of the suggested tags you already use. |
 | **Description** | Text you selected on the page, or else the page's description. |
 
 The extension reads the page in your browser first, so it also works on pages
 you're signed in to. When the page gives too little, it asks your Pi
 (`/api/meta`), like the Crumbs web app does.
 
-On the thumbnail, hover to flip through the other images (‹ ›), take a
+On the thumbnail, flip through the other images (‹ ›), take a
 **screenshot**, **upload** your own, or **remove** it. You can also paste
 (Ctrl + V) or drop an image onto it. Images are made into the same 640×360
 JPEG and 64×64 PNG favicon the web app makes, then uploaded to the Pi.

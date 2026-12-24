@@ -17,10 +17,16 @@ async function init() {
     const box = $(key);
     box.checked = !!s[key];
     box.onchange = async () => {
+      showPreview();
       await setSettings({ [key]: box.checked });
       flash('Saved.');
     };
   }
+  showPreview();
+  showKeys();
+  // Back from Chrome's shortcuts page: show the keys that were set there.
+  window.addEventListener('focus', showKeys);
+  $('version').textContent = 'Version ' + chrome.runtime.getManifest().version;
   $('server-form').onsubmit = connect;
   $('login-form').onsubmit = login;
   $('login-cancel').onclick = () => { clearMsg(); render(); };
@@ -40,15 +46,55 @@ async function init() {
     }
   };
   $('open').onclick = () => chrome.tabs.create({ url: s.server + '/' });
-  $('shortcuts').onclick = () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+  $('shortcuts').onclick = openShortcuts;
   render();
   if (s.server) checkConnection();
+}
+
+// ---------- preview and shortcuts ----------
+
+// showPreview makes the small popup look like the switches.
+function showPreview() {
+  for (const el of $('preview').querySelectorAll('[data-on], [data-off]')) {
+    const { on, off } = el.dataset;
+    el.toggleAttribute('hidden', on ? !$(on).checked : $(off).checked);
+  }
+}
+
+function openShortcuts() { chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }); }
+
+// showKeys shows the keys set in Chrome, or a button to set one.
+async function showKeys() {
+  const mac = /mac/i.test(navigator.platform);
+  if (mac) document.querySelectorAll('kbd.mod').forEach((k) => { k.textContent = '⌘'; });
+  const cmds = await chrome.commands.getAll();
+  for (const [id, name] of [['key-save', '_execute_action'], ['key-open', 'open-crumbs']]) {
+    const keys = (cmds.find((c) => c.name === name) || {}).shortcut || '';
+    if (keys) {
+      // "Alt+Shift+C", or "⌥⇧C" on a Mac.
+      $(id).replaceChildren(...(keys.includes('+') ? keys.split('+') : [keys]).map((k) => {
+        const el = document.createElement('kbd');
+        el.textContent = k;
+        return el;
+      }));
+    } else {
+      const btn = document.createElement('button');
+      btn.className = 'btn';
+      btn.textContent = 'Set a key';
+      btn.onclick = openShortcuts;
+      $(id).replaceChildren(btn);
+    }
+  }
 }
 
 // ---------- views ----------
 
 function only(id) {
   for (const v of ['connected', 'server-form', 'login-form', 'choice']) $(v).hidden = v !== id;
+  // Before the first connection there is nothing else to set up yet.
+  const fresh = !s.server;
+  document.body.classList.toggle('fresh', fresh);
+  $('saving').hidden = $('tips').hidden = fresh;
 }
 
 function render() {
@@ -62,12 +108,14 @@ function render() {
   const name = s.auth === 'guest' ? 'Guest (login is off)' : (u.displayName || u.username || 'Signed in');
   $('acct-name').textContent = name;
   const how = { token: 'its own sign-in', cookie: 'your Crumbs sign-in in Chrome', guest: 'no sign-in' }[s.auth] || '';
-  $('acct-detail').textContent = s.server + (how ? ' · using ' + how : '');
-  $('switch').textContent = s.auth === 'guest' ? 'Sign in' : 'Sign in as someone else';
+  $('acct-detail').textContent = s.server;
+  $('acct-detail').title = how ? 'Using ' + how : '';
+  $('switch').textContent = s.auth === 'guest' ? 'Sign in' : 'Switch account';
   fillAvatar($('avatar'), s.auth === 'guest' ? null : s.user, name);
 }
 
 function pill(text, bad = false) {
+  $('status-pill').classList.toggle('good', text === 'Connected');
   $('status-pill').textContent = text;
   $('status-pill').classList.toggle('bad', bad);
 }
@@ -75,7 +123,9 @@ function pill(text, bad = false) {
 function showLogin(server, intro) {
   clearMsg();
   only('login-form');
-  $('login-intro').innerHTML = intro || `Sign in with your Crumbs account on <b>${esc(hostOf(server))}</b>.`;
+  $('login-title').textContent = s.server ? 'Sign in' : 'Found it. Now sign in.';
+  $('login-cancel').textContent = s.server ? 'Cancel' : 'Back';
+  $('login-intro').innerHTML = intro || `Use your Crumbs account on <b>${esc(hostOf(server))}</b>.`;
   $('password').value = '';
   $('username').focus();
 }

@@ -1,46 +1,103 @@
-body { background: var(--soft); }
-main { max-width: 640px; margin: 0 auto; padding: 40px 16px 64px; display: flex; flex-direction: column; gap: 16px; }
+:root { --good: #1a7f45; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --good: #5fd08c; } }
+:root[data-theme="dark"] { --good: #5fd08c; }
 
-.hero { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
-.hero h1 { font-size: 24px; }
-.hero p { margin: 2px 0 0; }
+html, body { background: var(--soft); }
+main { max-width: 1040px; margin: 0 auto; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 20px; }
 
-.card {
-  display: flex; flex-direction: column; gap: 14px;
-  padding: 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg);
-}
-.card h2 { font-size: 16px; }
-.card form { display: flex; flex-direction: column; gap: 12px; }
+.hero { display: flex; align-items: center; gap: 12px; }
+.hero h1 { flex: 1; font-size: 24px; letter-spacing: -.02em; }
+.hero .muted { font-size: 13.5px; }
+
+.card { border: 1px solid var(--line); border-radius: 18px; background: var(--bg); }
+.card h2 { font-size: 18px; }
 .card p { margin: 0; }
-
-.field { display: flex; flex-direction: column; gap: 6px; }
-.label { font-size: 13px; font-weight: 600; }
-code { font: 12.5px ui-monospace, SFMono-Regular, Consolas, monospace; padding: 1px 5px; border-radius: 6px; background: var(--soft); }
+.card .btn { height: 38px; padding: 0 15px; font-size: 13.5px; }
 .strong { font-weight: 600; }
 .row.wrap { flex-wrap: wrap; }
+.field { display: flex; flex-direction: column; gap: 7px; }
+.label { font-size: 13.5px; font-weight: 600; }
+.btn svg { width: 15px; height: 15px; }
 
-.account { display: flex; align-items: center; gap: 12px; }
-.account .grow { min-width: 0; }
-.account .avatar { --s: 44px; }
-#acct-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account .icon-btn { margin-left: -6px; }
-.account .pill + .icon-btn { margin-left: -2px; }
-#disconnect:hover { color: var(--danger); }
-.account-actions { margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
-.pill { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
-.pill.bad { border-color: var(--danger); color: var(--danger); }
-.icon-btn.spinning svg { animation: spin .8s linear infinite; }
+/* ---------- server ---------- */
+.server { padding: 20px 22px; }
+.account { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px; }
+.account .avatar { --s: 48px; }
+.who { flex: 1 1 280px; min-width: 0; }
+.who-name { font-size: 17px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-detail { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 13.5px; }
+#acct-detail { overflow-wrap: anywhere; }
+.status { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-weight: 600; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.status.good { color: var(--good); }
+.status.bad { color: var(--danger); }
+.spinning svg { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .icon-btn.spinning svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .spinning svg { animation: none; } }
 
-.choice { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r-sm); background: var(--soft); }
+.server form, .choice { display: flex; flex-direction: column; gap: 18px; max-width: 420px; }
+.server form input { height: 46px; padding: 0 15px; border-color: var(--muted); border-radius: 12px; font-size: 15px; }
+.server form input:focus { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+.server form .btn { height: 46px; font-size: 14.5px; font-weight: 600; }
+.server .error { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
+#login-intro b { color: var(--fg); font-weight: 600; }
 
-.setting { display: flex; align-items: center; gap: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-.setting:first-of-type { border-top: 0; padding-top: 0; }
+/* First run: only the connect card, in the middle of the page. */
+.fresh main { min-height: 100vh; max-width: 508px; padding-top: 32px; padding-bottom: 32px; justify-content: center; }
+.fresh .hero h1 { font-size: 17px; letter-spacing: -.01em; }
+.fresh .hero .logo { width: 34px; height: 34px; }
+.fresh .server { padding: 32px; }
+.fresh .server form, .fresh .choice { max-width: none; }
+.fresh .server h2 { font-size: 32px; line-height: 1.15; letter-spacing: -.025em; }
+.fresh .server p.muted:not(.small), .fresh #choice-msg { font-size: 15.5px; line-height: 1.5; }
 
-.tips { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
-kbd {
-  display: inline-block; min-width: 20px; padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px;
-  border-radius: 6px; font: 12px/18px inherit; text-align: center; background: var(--bg);
+/* ---------- saving ---------- */
+.saving:not([hidden]) { display: flex; flex-wrap: wrap; overflow: hidden; }
+.settings { flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; }
+.settings h2 { padding: 20px 22px 14px; }
+.setting { flex: 1 0 auto; display: flex; align-items: center; gap: 20px; padding: 16px 22px; border-top: 1px solid var(--line); cursor: pointer; }
+.setting:hover { background: var(--soft); }
+.setting .grow { min-width: 0; }
+.setting .grow span { display: block; }
+.setting .strong { font-size: 15px; }
+.setting .muted { margin-top: 2px; font-size: 13.5px; }
+.setting .switch span { background: var(--muted); }
+.setting .switch input:checked + span { background: var(--fg); }
+.settings .note { padding: 14px 22px 18px; border-top: 1px solid var(--line); font-size: 13.5px; }
+
+.preview { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 20px 24px; background: var(--soft); }
+.mini {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--bg); box-shadow: var(--shadow); font-size: 13px;
 }
-.ok { margin: 0; }
+.mini-thumb { display: grid; place-items: center; height: 132px; border-radius: 11px; overflow: hidden; background: var(--soft); }
+.mini-thumb svg { width: 100%; height: 132px; }
+.mini-title { font-size: 14px; font-weight: 650; }
+.mini-group { border: 1px solid var(--line); border-radius: 12px; }
+.mini-group > div { display: flex; gap: 9px; padding: 10px 11px; line-height: 19px; }
+.mini-group > div + div { border-top: 1px solid var(--line); }
+/* Room for the longest description, so switching it doesn't move the page. */
+.mini-group > div:last-child { min-height: 77px; }
+.mini-group svg { margin-top: 2px; color: var(--muted); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mini-tags { display: flex; gap: 5px; }
+.mini-tags i { padding: 0 8px; border: 1px dashed var(--muted); border-radius: 999px; color: var(--muted); font-size: 12px; font-style: normal; line-height: 17px; }
+.mini-save { height: 38px; border-radius: 999px; background: var(--fg); color: var(--bg); text-align: center; font-size: 13.5px; font-weight: 600; line-height: 38px; }
+
+/* ---------- shortcuts ---------- */
+.tips { padding: 20px 22px 10px; }
+.tips-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.tips-head .btn { height: 34px; }
+.tips dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); column-gap: 32px; margin: 0; }
+.tips dl > div { display: flex; align-items: center; gap: 16px; min-height: 50px; border-top: 1px solid var(--line); }
+.tips dt { flex: none; display: flex; flex-wrap: wrap; gap: 5px; width: 146px; font-weight: 600; }
+.tips dd { flex: 1; min-width: 0; margin: 0; }
+.tips dt .btn { height: 30px; padding: 0 13px; }
+kbd {
+  display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 7px; background: var(--bg); font: inherit; font-size: 12.5px; font-weight: 400; text-align: center;
+}
+
+.toast {
+  position: fixed; z-index: 5; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px);
+  margin: 0; padding: 10px 18px; border-radius: 20px; background: var(--fg); color: var(--bg); font-size: 14px; font-weight: 500;
+}
