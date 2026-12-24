@@ -33,28 +33,33 @@
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1L20.5 8.5"/><path d="M20.5 3.5v5h-5"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   </svg>
 
-  <main>
+  <!-- Connected: a black band. Not connected, or signing in: a card. -->
+  <div class="band">
     <header class="hero">
-      <svg class="logo" width="38" height="38"><use href="#i-logo"/></svg>
-      <h1>Crumbs for Chrome</h1>
-      <span class="muted" id="version"></span>
+      <svg class="logo" width="34" height="34"><use href="#i-logo"/></svg>
+      <span class="brand">Crumbs<span class="long"> for Chrome</span></span>
+      <span class="muted">Version <span class="version"></span></span>
     </header>
 
-    <!-- Server: a bar when connected, the first-run card when not -->
-    <section class="card server" aria-label="Your Crumbs server">
-      <div class="account" id="connected" hidden>
-        <span class="avatar" id="avatar" aria-hidden="true"></span>
-        <div class="who">
-          <div class="who-name" id="acct-name"></div>
-          <div class="who-detail"><span class="status" id="status-pill" role="status">Checking…</span><span class="muted" id="acct-detail"></span></div>
-        </div>
+    <section class="server" aria-label="Your Crumbs server">
+      <div id="connected" hidden>
+        <h1 id="acct-name"></h1>
+        <p class="where"><span class="status" id="status-pill" role="status">Checking…</span><span id="acct-detail"></span></p>
         <div class="row wrap">
-          <button class="btn" id="refresh"><svg width="15" height="15"><use href="#i-refresh"/></svg>Check</button>
-          <button class="btn" id="switch">Switch account</button>
-          <button class="btn danger" id="disconnect">Disconnect</button>
           <button class="btn primary" id="open">Open Crumbs</button>
+          <button class="btn" id="refresh"><svg class="i" width="15" height="15"><use href="#i-refresh"/></svg>Check</button>
+          <button class="btn" id="switch">Switch account</button>
+          <button class="btn" id="disconnect">Disconnect</button>
         </div>
       </div>
 
@@ -97,64 +102,70 @@
 
       <p class="error" id="error" role="alert" hidden></p>
     </section>
+    <svg class="cookie logo" width="340" height="340" aria-hidden="true"><use href="#i-logo"/></svg>
+  </div>
 
-    <!-- Saving, with a small popup that shows what each switch does -->
-    <section class="card saving" id="saving" hidden>
-      <div class="settings">
-        <h2>When you save a page</h2>
-        <label class="setting">
-          <span class="grow"><span class="strong">Fill in the description</span><span class="muted">The text you selected, or the page’s own description.</span></span>
-          <span class="switch"><input type="checkbox" id="autoDescription"><span></span></span>
-        </label>
-        <label class="setting">
-          <span class="grow"><span class="strong">Pick a thumbnail</span><span class="muted">The page’s preview image, or a screenshot when it has none.</span></span>
-          <span class="switch"><input type="checkbox" id="autoThumbnail"><span></span></span>
-        </label>
-        <label class="setting">
-          <span class="grow"><span class="strong">Remember the last folder</span><span class="muted">Otherwise every save starts in Uncategorized.</span></span>
-          <span class="switch"><input type="checkbox" id="rememberFolder"><span></span></span>
-        </label>
-        <label class="setting">
-          <span class="grow"><span class="strong">Suggest tags</span><span class="muted">The tags you already use, most used first.</span></span>
-          <span class="switch"><input type="checkbox" id="suggestTags"><span></span></span>
-        </label>
-        <label class="setting">
-          <span class="grow"><span class="strong">Close after saving</span><span class="muted">The popup goes away a moment after it saves.</span></span>
-          <span class="switch"><input type="checkbox" id="closeAfterSave"><span></span></span>
-        </label>
-        <p class="muted note">The page title and favicon are always filled in.</p>
-      </div>
-      <div class="preview" id="preview">
-        <div class="label">What the popup starts with</div>
-        <div class="mini" aria-hidden="true">
-          <div class="mini-thumb">
-            <svg data-on="autoThumbnail" viewBox="0 0 352 156" preserveAspectRatio="xMidYMid slice"><rect width="352" height="156" fill="#d9b48a"/><rect y="112" width="352" height="44" fill="#b98a5c"/><ellipse cx="176" cy="116" rx="112" ry="10" fill="#8f6237"/><path d="M72 112c-6-58 48-86 104-86s110 28 104 86z" fill="#8a5427"/><path d="M118 52q18 18 12 42M160 38q20 22 14 56M204 40q18 22 12 54" stroke="#f0d3ab" stroke-width="7" stroke-linecap="round" fill="none"/></svg>
-            <span class="muted" data-off="autoThumbnail">Find preview · Screenshot · Upload</span>
-          </div>
-          <div class="mini-sheet">
-            <div class="mini-title">The Beginner's Guide to Sourdough Bread</div>
-            <div class="mini-note"><span data-on="autoDescription">A step-by-step starter, feeding schedule and a first loaf you can bake this weekend.</span><span class="muted" data-off="autoDescription">A note for future you</span></div>
-            <div class="mini-row"><svg width="15" height="15"><use href="#i-folder"/></svg><i class="on" data-on="rememberFolder">Bread</i><i class="on" data-off="rememberFolder">Uncategorized</i><i>Dev</i><i>All</i></div>
-            <div class="mini-row"><svg width="15" height="15"><use href="#i-tag"/></svg><i class="dash" data-on="suggestTags">baking</i><i class="dash" data-on="suggestTags">weekend</i><span class="muted">+ Tag</span></div>
-            <div class="mini-save"><span data-on="rememberFolder">Save to Bread</span><span data-off="rememberFolder">Save</span></div>
-          </div>
+  <main id="sheet" hidden>
+    <!-- Each switch sits level with the part of the popup it changes. -->
+    <section class="saving" id="preview">
+      <h2>When you save a page</h2>
+      <div class="pop" aria-hidden="true">
+        <div class="pop-pic">
+          <svg data-on="autoThumbnail" viewBox="0 0 352 156" preserveAspectRatio="xMidYMid slice"><rect width="352" height="156" fill="#d9b48a"/><rect y="112" width="352" height="44" fill="#b98a5c"/><ellipse cx="176" cy="116" rx="112" ry="10" fill="#8f6237"/><path d="M72 112c-6-58 48-86 104-86s110 28 104 86z" fill="#8a5427"/><path d="M118 52q18 18 12 42M160 38q20 22 14 56M204 40q18 22 12 54" stroke="#f0d3ab" stroke-width="7" stroke-linecap="round" fill="none"/></svg>
+          <span class="pop-row pop-top"><span class="pop-pill pop-brand"><svg class="logo" width="22" height="22"><use href="#i-logo"/></svg>Crumbs</span><span class="grow"></span><span class="pop-round"><svg class="i" width="16" height="16"><use href="#i-open"/></svg></span><span class="pop-round"><svg class="i" width="17" height="17"><use href="#i-gear"/></svg></span><span class="avatar" id="avatar"></span></span>
+          <span class="pop-row pop-tools" data-on="autoThumbnail"><span class="pop-dark"><svg class="i" width="14" height="14"><use href="#i-left"/></svg>1 / 3<svg class="i" width="14" height="14"><use href="#i-right"/></svg></span><span class="grow"></span><span class="pop-dark"><svg class="i" width="15" height="15"><use href="#i-camera"/></svg><svg class="i" width="15" height="15"><use href="#i-upload"/></svg><svg class="i" width="15" height="15"><use href="#i-x"/></svg></span></span>
+          <span class="pop-row pop-find" data-off="autoThumbnail"><span class="pop-pill">Find preview</span><span class="pop-pill">Screenshot</span><span class="pop-pill">Upload</span></span>
         </div>
-        <div class="muted small"><span data-on="closeAfterSave">Closes by itself after saving.</span><span data-off="closeAfterSave">Stays open after saving until you close it.</span></div>
+        <div class="pop-sheet">
+          <div class="pop-title">The Beginner's Guide<br>to Sourdough Bread</div>
+          <div class="pop-url"><span>S</span>example.com/recipes/sourdough-guide</div>
+          <div class="pop-note"><span data-on="autoDescription">A step-by-step starter, feeding schedule and a first loaf you can bake this weekend.</span><span class="muted" data-off="autoDescription">A note for future you</span></div>
+          <div class="pop-row pop-line"><svg class="i" width="17" height="17"><use href="#i-folder"/></svg><span class="pop-pill" data-off="rememberFolder" data-chosen>Uncategorized</span><span class="pop-pill" data-on="rememberFolder" data-chosen>Bread</span><span class="pop-pill" data-on="rememberFolder">Reading list</span><span class="pop-pill" data-off="rememberFolder">Bread</span><span class="pop-pill">Dev</span><span class="pop-pill">All<svg class="i" width="12" height="12"><use href="#i-down"/></svg></span></div>
+          <div class="pop-row pop-line"><svg class="i" width="17" height="17"><use href="#i-tag"/></svg><span class="pop-pill pop-dash" data-on="suggestTags">baking</span><span class="pop-pill pop-dash" data-on="suggestTags">weekend</span><span class="pop-add">+ Tag</span><span class="pop-pill">All<svg class="i" width="12" height="12"><use href="#i-down"/></svg></span></div>
+          <div class="pop-save"><span data-on="rememberFolder">Save to Bread</span><span data-off="rememberFolder">Save</span><i>Ctrl ↵</i></div>
+        </div>
+      </div>
+      <div class="settings">
+        <label class="setting left at-thumb">
+          <span class="text"><span class="strong">Thumbnail</span><span class="muted">The page’s own picture, or a screenshot when it has none.</span></span>
+          <input class="switch" type="checkbox" id="autoThumbnail">
+          <span class="wire"></span>
+        </label>
+        <label class="setting right at-note">
+          <span class="text"><span class="strong">Description</span><span class="muted">The text you selected, or the page’s own description.</span></span>
+          <input class="switch" type="checkbox" id="autoDescription">
+          <span class="wire"></span>
+        </label>
+        <label class="setting left at-folder">
+          <span class="text"><span class="strong">Last folder</span><span class="muted">Otherwise every save starts in Uncategorized.</span></span>
+          <input class="switch" type="checkbox" id="rememberFolder">
+          <span class="wire"></span>
+        </label>
+        <label class="setting right at-tags">
+          <span class="text"><span class="strong">Tag suggestions</span><span class="muted">The tags you already use, most used first.</span></span>
+          <input class="switch" type="checkbox" id="suggestTags">
+          <span class="wire"></span>
+        </label>
+        <label class="setting left at-save">
+          <span class="text"><span class="strong">Close after saving</span><span class="muted">The popup goes away a moment after it saves.</span></span>
+          <input class="switch" type="checkbox" id="closeAfterSave">
+          <span class="wire"></span>
+        </label>
       </div>
     </section>
 
-    <!-- Shortcuts -->
-    <section class="card tips" id="tips" hidden>
-      <div class="tips-head"><h2>Shortcuts</h2><button class="btn" id="shortcuts">Change shortcuts</button></div>
-      <dl>
-        <div><dt id="key-save"></dt><dd>Save the page you’re on</dd></div>
-        <div><dt id="key-open"></dt><dd>Open the Crumbs bookmark manager</dd></div>
-        <div><dt><kbd class="mod">Ctrl</kbd><kbd>Enter</kbd></dt><dd>Save from anywhere in the popup</dd></div>
-        <div><dt><kbd class="mod">Ctrl</kbd><kbd>V</kbd></dt><dd>Paste your own image as the thumbnail</dd></div>
-        <div><dt>Select text</dt><dd>It becomes the description when you save</dd></div>
-        <div><dt>Right-click</dt><dd>Save a page, a link, or a page with that image</dd></div>
+    <section aria-label="Shortcuts">
+      <dl class="keys">
+        <div><dt id="key-save"></dt><dd>Save this page</dd></div>
+        <div><dt id="key-open"></dt><dd>Open Crumbs</dd></div>
+        <div><dt><kbd class="mod">Ctrl</kbd><kbd aria-label="Enter">↵</kbd></dt><dd>Save from the popup</dd></div>
+        <div><dt><kbd class="mod">Ctrl</kbd><kbd>V</kbd></dt><dd>Paste your own thumbnail</dd></div>
+        <div><dt>Select text</dt><dd>Becomes the description</dd></div>
+        <div><dt>Right-click</dt><dd>Save a link or an image</dd></div>
       </dl>
     </section>
+
+    <footer><span class="muted small">Crumbs for Chrome <span class="version"></span></span><button class="link" id="shortcuts">Change shortcuts</button></footer>
   </main>
 
   <p class="toast" id="ok" role="status" hidden></p>

@@ -26,7 +26,7 @@ async function init() {
   showKeys();
   // Back from Chrome's shortcuts page: show the keys that were set there.
   window.addEventListener('focus', showKeys);
-  $('version').textContent = 'Version ' + chrome.runtime.getManifest().version;
+  document.querySelectorAll('.version').forEach((v) => { v.textContent = chrome.runtime.getManifest().version; });
   $('server-form').onsubmit = connect;
   $('login-form').onsubmit = login;
   $('login-cancel').onclick = () => { clearMsg(); render(); };
@@ -48,7 +48,10 @@ async function init() {
   $('open').onclick = () => chrome.tabs.create({ url: s.server + '/' });
   $('shortcuts').onclick = openShortcuts;
   render();
-  if (s.server) checkConnection();
+  if (s.server) {
+    pill('Checking…');
+    checkConnection();
+  }
 }
 
 // ---------- preview and shortcuts ----------
@@ -91,10 +94,10 @@ async function showKeys() {
 
 function only(id) {
   for (const v of ['connected', 'server-form', 'login-form', 'choice']) $(v).hidden = v !== id;
-  // Before the first connection there is nothing else to set up yet.
-  const fresh = !s.server;
+  // Connecting and signing in get the page to themselves.
+  const fresh = id !== 'connected';
   document.body.classList.toggle('fresh', fresh);
-  $('saving').hidden = $('tips').hidden = fresh;
+  $('sheet').hidden = fresh;
 }
 
 function render() {
@@ -106,10 +109,9 @@ function render() {
   only('connected');
   const u = s.user || {};
   const name = s.auth === 'guest' ? 'Guest (login is off)' : (u.displayName || u.username || 'Signed in');
-  $('acct-name').textContent = name;
+  $('acct-name').textContent = s.auth === 'guest' || !s.user ? 'Your jar' : name + '’s jar';
   const how = { token: 'its own sign-in', cookie: 'your Crumbs sign-in in Chrome', guest: 'no sign-in' }[s.auth] || '';
-  $('acct-detail').textContent = s.server;
-  $('acct-detail').title = how ? 'Using ' + how : '';
+  $('acct-detail').title = s.server + (how ? ', using ' + how : '');
   $('switch').textContent = s.auth === 'guest' ? 'Sign in' : 'Switch account';
   fillAvatar($('avatar'), s.auth === 'guest' ? null : s.user, name);
 }
@@ -117,6 +119,8 @@ function render() {
 function pill(text, bad = false) {
   $('status-pill').classList.toggle('good', text === 'Connected');
   $('status-pill').textContent = text;
+  const u = new URL(s.server);
+  $('acct-detail').textContent = (text === 'Connected' ? 'to ' : '· ') + u.host + u.pathname.replace(/\/$/, '');
   $('status-pill').classList.toggle('bad', bad);
 }
 

@@ -22,9 +22,9 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
 - The thumbnail buttons are always visible, not only when you point at them.
 - On a page that's already saved, a label on the picture shows its folder, and
   the trash button is separate from **Update**.
-- **A new settings page.** A small preview shows what each switch does, the
-  connection and its buttons are in one bar, and the shortcuts list shows the
-  keys you have set. Before you connect, it only shows how to connect.
+- **A new settings page.** The popup is in the middle, and each switch sits next
+  to the part it changes. Your account is at the top, and the shortcuts show the
+  keys you have set. Connecting and signing in get a page of their own.
 
 ### Fixed
 - **Save** is always on screen. Chrome cuts popups off at 600 pixels, and the
