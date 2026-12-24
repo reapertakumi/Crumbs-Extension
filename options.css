@@ -61,6 +61,21 @@ body:not(.fresh) .server .error { max-width: 600px; background: #fff; color: #b0
 main { position: relative; z-index: 2; margin-top: -28px; padding: 38px 24px 34px; border-radius: 30px 30px 0 0; background: var(--bg); }
 main > * { max-width: 980px; margin: 0 auto; }
 
+/* Crumbs saved while the Pi was off. */
+.waiting { margin-bottom: 40px; }
+.waiting-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px; }
+.waiting-head h2 { font-size: 22px; }
+.waiting-head .muted { flex: 1; }
+.waiting ul { margin: 0; padding: 0; list-style: none; }
+.waiting li { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.waiting img, .waiting .no-pic { flex: none; width: 74px; height: 46px; border-radius: 10px; object-fit: cover; background: var(--soft); }
+.waiting .no-pic { display: grid; place-items: center; }
+.waiting li .text { flex: 1; min-width: 0; }
+.waiting li .text span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.waiting li .text .strong { font-size: 14.5px; font-weight: 600; }
+.waiting li .text .error { white-space: normal; }
+.waiting .armed { width: auto; padding: 0 13px; background: var(--danger); color: var(--bg); font-size: 13px; font-weight: 600; }
+
 /* The popup is 380px wide with 300px on both sides. Everything in it has a
    fixed height, so each switch can be placed level with its part. */
 .saving { position: relative; height: 548px; margin-bottom: 34px; }
@@ -114,9 +129,9 @@ main > * { max-width: 980px; margin: 0 auto; }
 .pop-save i { font-size: 12px; font-style: normal; font-weight: 500; opacity: .72; }
 
 /* ---------- shortcuts ---------- */
-.keys { display: grid; grid-template-columns: repeat(6, 1fr); margin: 0; padding: 24px 14px; border-radius: 24px; background: var(--soft); }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 26px; margin: 0; padding: 24px 14px; border-radius: 24px; background: var(--soft); }
 .keys > div { min-width: 0; padding: 0 14px; }
-.keys > div + div { border-left: 1px solid var(--line); }
+.keys > div:not(:nth-child(4n + 1)) { border-left: 1px solid var(--line); }
 .keys dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 34px; margin-bottom: 10px; font-size: 15.5px; font-weight: 650; }
 .keys dd { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
 .keys .btn { height: 30px; padding: 0 12px; border-color: var(--fg); font-size: 13px; font-weight: 600; }
@@ -135,7 +150,7 @@ footer .link { font-size: 13px; font-weight: 600; }
   .setting, .setting.right { position: static; width: auto; flex-direction: row; padding: 14px 0; border-top: 1px solid var(--line); transform: none; }
   .wire { display: none; }
   .keys { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); row-gap: 22px; }
-  .keys > div + div { border-left: 0; }
+  .keys > div:not(:nth-child(4n + 1)) { border-left: 0; }
 }
 @media (max-width: 440px) {
   body:not(.fresh) .band { padding-left: 16px; padding-right: 16px; }

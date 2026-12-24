@@ -9,9 +9,13 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
 
 ## [Unreleased]
 
-## [1.1.1] - 2026-12-24
+## [1.2.0] - 2026-12-24
 
 ### Added
+- **Save without the popup.** Alt + Shift + S saves the page to your last folder and
+  shows a small message with **Undo**.
+- **Save when the Pi is off.** The crumb waits in Chrome with its picture and is sent
+  once Crumbs answers again. The settings page lists what is waiting.
 - The popup says so when a bookmark has 20 tags, the most Crumbs allows.
 
 ### Fixed
@@ -159,8 +163,8 @@ https://github.com/reapertakumi/Crumbs-Extension/releases
   folder and closing after saving. All are on by default.
 - Black and white look matching Crumbs, with light and dark mode.
 
-[Unreleased]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.1.1...HEAD
-[1.1.1]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.1.0...v1.1.1
+[Unreleased]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.5...v1.1.0
 [1.0.5]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/reapertakumi/Crumbs-Extension/compare/v1.0.3...v1.0.4

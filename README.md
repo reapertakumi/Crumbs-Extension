@@ -86,6 +86,18 @@ until you leave the page.
 - **Save page to Crumbs with this image** uses the image you right-clicked as
   the thumbnail.
 
+### Save without the popup
+
+Press **Alt + Shift + S**. The page goes straight to your last folder, and a small
+message on the page offers **Undo** for 6 seconds. If the page is already saved, the
+message says where.
+
+### When the Pi is off
+
+The popup's button says **Save for later**, and the crumb waits in Chrome with its
+picture. It is sent once Crumbs answers again: Chrome tries every five minutes
+while it's open. The settings page lists what is waiting, with **Try now**.
+
 ## Settings
 
 <picture>
@@ -103,6 +115,7 @@ or thumbnail switched off the popup still offers **Fill from page** and
 | Keys | What it does |
 | --- | --- |
 | **Alt + Shift + C** | Opens the popup |
+| **Alt + Shift + S** | Saves the page without the popup |
 | **Ctrl + Enter** (Cmd + Enter on a Mac) | Saves from anywhere in the popup |
 | **Ctrl + V** | Uses the image you copied as the thumbnail |
 | Not set | Opens the Crumbs bookmark manager |
@@ -114,11 +127,12 @@ Change them, or set the last one, with **Change shortcuts** in the settings.
 | Permission | Why |
 | --- | --- |
 | Your Crumbs address (asked when you connect) | To save bookmarks. Nothing else is ever contacted, except image downloads for thumbnails. |
-| `activeTab`, `scripting` | To read the title, description and images of the page you're saving, only when you click the button. |
+| `activeTab`, `scripting` | To read the title, description and images of the page you're saving, only when you click the button or press a shortcut, and to show the message after saving without the popup. |
 | `favicon` | To use Chrome's own copy of a site's icon. |
 | `tabs` | Reading the address of the page you're on, to show ✓ on the toolbar button when it's already in Crumbs. |
 | `contextMenus` | The right-click entries. |
-| `storage` | Your Crumbs address, sign-in and settings, stored on this computer. |
+| `storage` | Your Crumbs address, sign-in, settings, folder and tag names, and crumbs waiting for the Pi, stored on this computer. |
+| `alarms` | Trying again every five minutes while a crumb is waiting. |
 
 ## Sign-in and the server
 
@@ -163,6 +177,9 @@ manifest.json   Chrome extension manifest (Manifest V3)
 popup.*         the save popup
 options.*       the settings page
 background.js   right-click menu, first-run setup, ✓ badge
+quick.js        saving without the popup
+toast.js        the message it shows on the page
+waiting.js      crumbs waiting for the Pi
 lib.js          talking to Crumbs, reading pages, making thumbnails
 avatars.js      Crumbs' profile picture icons, so your avatar looks the same
 ui.css          shared black & white styles

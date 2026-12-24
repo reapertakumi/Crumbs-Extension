@@ -40,6 +40,7 @@
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-open" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   </svg>
 
@@ -129,6 +130,15 @@
   </div>
 
   <main id="sheet" hidden>
+    <section class="waiting" id="waiting" aria-labelledby="waiting-title" hidden>
+      <div class="waiting-head">
+        <h2 id="waiting-title">Waiting for your Pi</h2>
+        <span class="muted" id="waiting-count" role="status"></span>
+        <button class="btn" id="waiting-send">Try now</button>
+      </div>
+      <ul id="waiting-list"></ul>
+    </section>
+
     <!-- Each switch sits level with the part of the popup it changes. -->
     <section class="saving" id="preview">
       <h2>When you save a page</h2>
@@ -180,11 +190,13 @@
     <section aria-label="Shortcuts">
       <dl class="keys">
         <div><dt id="key-save"></dt><dd>Save this page</dd></div>
+        <div><dt id="key-quick"></dt><dd>Save without the popup</dd></div>
         <div><dt id="key-open"></dt><dd>Open Crumbs</dd></div>
         <div><dt><kbd class="mod">Ctrl</kbd><kbd aria-label="Enter">↵</kbd></dt><dd>Save from the popup</dd></div>
         <div><dt><kbd class="mod">Ctrl</kbd><kbd>V</kbd></dt><dd>Paste your own thumbnail</dd></div>
         <div><dt>Select text</dt><dd>Becomes the description</dd></div>
         <div><dt>Right-click</dt><dd>Save a link or an image</dd></div>
+        <div><dt>Undo</dt><dd>6 seconds after a quick save</dd></div>
       </dl>
     </section>
 

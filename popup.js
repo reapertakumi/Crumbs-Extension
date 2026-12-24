@@ -2,7 +2,9 @@ import {
   getSettings, setSettings, api, ApiError, hasServerPermission, publicUser,
   folderTree, folderPath, isSavable, urlKey, cleanURL, youtubeID, hostOf,
   extractPage, fetchImage, makeThumb, makeIcon, chromeFavicon, fillAvatar,
+  cacheLibrary, cachedLibrary, cleanTitle, tagCounts, toDataURL, within, youtubeThumbs,
 } from './lib.js';
+import { addWaiting, allWaiting, dropPage, finishWaiting } from './waiting.js';
 
 const $ = (id) => document.getElementById(id);
 const isWindow = new URLSearchParams(location.search).has('window');
@@ -27,6 +29,8 @@ const st = {
   thumbReq: 0,
   library: null,        // the folders and bookmarks being loaded
   libraryOk: false,
+  offline: false,       // the Pi doesn't answer; saving puts it on the waiting list
+  cached: null,         // the folders and tags from the last time it did
   pageRead: null,       // the page being read
   preview: null,        // the previews being looked up
   thumbLoading: null,   // the thumbnail being loaded
@@ -101,7 +105,7 @@ async function findPreviews() {
 
   // Ask the Pi when the page itself gave us too little.
   const p = st.page;
-  const needMeta = !p || (!p.images.length && st.s.autoThumbnail) || (!p.description && st.s.autoDescription) || youtubeID(t.url);
+  const needMeta = !st.offline && (!p || (!p.images.length && st.s.autoThumbnail) || (!p.description && st.s.autoDescription) || youtubeID(t.url));
   if (needMeta) st.meta = await api('GET', '/api/meta?url=' + encodeURIComponent(t.url), undefined, { timeout: 15000 }).catch(() => null);
 
   fillText();
@@ -136,14 +140,22 @@ async function getTarget() {
 
 async function loadLibrary() {
   st.libraryOk = false;
+  st.offline = false;
   try {
-    const out = await api('GET', '/api/bookmarks');
+    const out = await api('GET', '/api/bookmarks', undefined, { timeout: 10000 });
     st.folders = out.folders || [];
     st.bookmarks = out.bookmarks || [];
     st.savedTags = out.tags || [];
     st.libraryOk = true;
+    cacheLibrary(out);
+    if ((await allWaiting()).length) chrome.runtime.sendMessage({ type: 'send-waiting' }).catch(() => {});
   } catch (e) {
-    if (e instanceof ApiError && e.status === 423) {
+    if (e instanceof ApiError && e.offline) {
+      st.cached = await cachedLibrary();
+      st.folders = st.cached.folders;
+      st.libraryOk = true;
+      setOffline(e.message);
+    } else if (e instanceof ApiError && e.status === 423) {
       banner('Crumbs is locked. <button type="button" class="link" id="unlock">Open Crumbs</button> and enter the database key, then open this again.');
       $('unlock').onclick = openCrumbs;
       $('save').disabled = true;
@@ -158,6 +170,16 @@ async function loadLibrary() {
   findExisting();
   fillFolders();
   fillTags();
+}
+
+// setOffline says on the picture that the Pi is off, and why we think so.
+function setOffline(why) {
+  st.offline = true;
+  $('saved-in').hidden = false;
+  $('saved-in').title = why;
+  $('saved-in').querySelector('use').setAttribute('href', '#i-clock');
+  $('saved-text').textContent = 'Your Pi is off';
+  showSaveLabel();
 }
 
 // refreshLibrary reloads the bookmarks without touching what the user typed.
@@ -193,12 +215,6 @@ function fitText(el, min) {
 
 function setName(v) { $('name').value = v; fitText($('name'), 25); }
 function setDesc(v) { $('desc').value = v; fitText($('desc'), 40); }
-
-function cleanTitle(title, url) {
-  let s = String(title || '').replace(/\s+/g, ' ').trim();
-  if (youtubeID(url)) s = s.replace(/^\(\d+\)\s*/, '').replace(/\s+-\s+YouTube$/, '');
-  return s.slice(0, 300);
-}
 
 function pageDescription() {
   const p = st.page, m = st.meta;
@@ -245,7 +261,7 @@ function fillFolders(selectId) {
 // quickFolders is the chosen folder, then the ones saved to last (newer
 // bookmarks have higher ids), then the rest in sidebar order.
 function quickFolders(id) {
-  const recent = [...st.bookmarks].sort((a, b) => b.id - a.id).map((b) => b.folderId);
+  const recent = st.cached ? st.cached.recent : [...st.bookmarks].sort((a, b) => b.id - a.id).map((b) => b.folderId);
   const known = new Set(st.folders.map((f) => f.id));
   const ids = [st.s.lastFolder, ...recent, ...folderTree(st.folders).map((f) => f.id)].filter((x) => known.has(x));
   return [...new Set([id, ...ids])].slice(0, 6);
@@ -308,7 +324,7 @@ function renderFolders() {
 }
 
 function showSaveLabel() {
-  $('save-label').textContent = st.update ? 'Update' : st.folderId == null ? 'Save' : 'Save to ' + leafName(st.folderId);
+  $('save-label').textContent = st.offline ? 'Save for later' : st.update ? 'Update' : st.folderId == null ? 'Save' : 'Save to ' + leafName(st.folderId);
 }
 
 function folderValue() {
@@ -439,8 +455,8 @@ function cleanTag(t) {
 
 // Every tag in Crumbs, most used first.
 function knownTags() {
-  const n = new Map(st.savedTags.map((t) => [t, 0]));
-  for (const b of st.bookmarks) for (const t of b.tags || []) n.set(t, (n.get(t) || 0) + 1);
+  const n = tagCounts({ tags: st.savedTags, bookmarks: st.bookmarks });
+  for (const [t, c] of st.cached ? st.cached.tags : []) n.set(t, (n.get(t) || 0) + c);
   return [...n.keys()].sort((a, b) => n.get(b) - n.get(a) || a.localeCompare(b));
 }
 
@@ -784,15 +800,11 @@ function buildThumbs({ withShot = true } = {}) {
   const urls = [];
   const add = (u) => { if (u && !urls.includes(u)) urls.push(u); };
   if (t.srcUrl) add(t.srcUrl);
-  const yt = youtubeID(t.url);
-  if (yt) {
-    add(`https://i.ytimg.com/vi/${yt}/maxresdefault.jpg`);
-    add(`https://i.ytimg.com/vi/${yt}/hqdefault.jpg`);
-  }
+  youtubeThumbs(t.url).forEach(add);
   (p ? p.images : []).forEach(add);
   (m ? m.images : []).forEach(add);
   for (const u of urls) {
-    st.thumbs.push({ label: 'Image', url: u, load: async () => makeThumb(await fetchImage(u)) });
+    st.thumbs.push({ label: 'Image', url: u, load: async () => makeThumb(await fetchImage(u, !st.offline)) });
   }
   if (withShot && canScreenshot()) st.thumbs.push({ label: 'Screenshot', shot: true, load: screenshot });
 }
@@ -949,7 +961,7 @@ async function pickIcon() {
   if (isSavable(t.url)) add(chromeFavicon(t.url));
   for (const u of urls) {
     try {
-      const blob = await makeIcon(await fetchImage(u));
+      const blob = await makeIcon(await fetchImage(u, !st.offline));
       if (st.iconIsCurrent) return;
       st.iconBlob = blob;
       return showIcon(blob);
@@ -1003,8 +1015,11 @@ async function save(e) {
   };
   body.tags = st.tags;
   $('save-label').textContent = st.update ? 'Updating…' : 'Saving…';
+  const updating = st.update && st.existing;
   try {
-    const updating = st.update && st.existing;
+    if (st.offline) return await saveForLater(body, updating);
+    // It may have been waiting, and sent since this popup opened.
+    if (!updating && await dropPage(url)) st.unsure = true;
     const b = updating
       ? await api('PUT', '/api/bookmarks/' + st.existing.id, body)
       : await create(body);
@@ -1041,6 +1056,10 @@ async function save(e) {
     }
     showDone(b, updating, problems);
   } catch (err) {
+    if (err instanceof ApiError && err.offline) {
+      // The Pi went off in the meantime.
+      try { return await saveForLater(body, updating); } catch (e) { err = e; }
+    }
     btn.disabled = false;
     showSaveLabel();
     if (err instanceof ApiError && err.status === 409) {
@@ -1060,6 +1079,26 @@ async function save(e) {
   } finally {
     st.saving = false;
   }
+}
+
+// saveForLater puts the bookmark on the waiting list. It is safe from the first
+// line on; the pictures follow while the popup is still open.
+async function saveForLater(body, updating) {
+  const key = urlKey(body.url);
+  const id = await addWaiting({
+    body,
+    folder: leafName(body.folderId),
+    known: st.bookmarks.filter((b) => urlKey(b.url) === key).map((b) => b.id),
+    ...(updating ? { update: st.existing.id } : {}),
+    hold: Date.now() + 30000,
+  });
+  await setSettings({ lastFolder: body.folderId });
+  await within(8000, picturesReady(updating));
+  const thumb = st.thumbBlob && !(updating && st.thumbIsCurrent) ? await toDataURL(st.thumbBlob) : null;
+  const icon = st.iconBlob && !(updating && st.existing.icon) ? await toDataURL(st.iconBlob) : null;
+  await finishWaiting(id, { thumb, icon, noThumb: !!(updating && st.thumbRemoved) });
+  showDone(body, false, [], true);
+  chrome.runtime.sendMessage({ type: 'send-waiting' }).catch(() => {}); // perhaps it's back already
 }
 
 // create saves a new bookmark, but never twice: a slow Pi can save it and still
@@ -1090,11 +1129,6 @@ async function findNew(url) {
   return (out.bookmarks || []).find((b) => !before.has(b.id) && urlKey(b.url) === key);
 }
 
-// within waits for a promise, but not longer than ms.
-function within(ms, promise) {
-  return Promise.race([Promise.resolve(promise).catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
-}
-
 async function picturesReady(updating) {
   // An update that keeps its picture and favicon has nothing to look for.
   const keeps = updating && st.existing.thumb && st.existing.icon;
@@ -1103,13 +1137,20 @@ async function picturesReady(updating) {
   if (!(updating && st.existing.icon)) await st.iconLoading;
 }
 
-function showDone(b, updated, problems) {
+function showDone(b, updated, problems, waits = false) {
   $('form').hidden = true;
   $('done').hidden = false;
   showDonePic(!!st.thumbBlob);
   $('done-title').textContent = updated ? 'Updated in Crumbs' : 'Saved to Crumbs';
   const where = b.folderId != null ? folderPath(st.folders, b.folderId) : 'Uncategorized';
   let msg = `It’s in ${where}.`;
+  if (waits) {
+    $('done-title').textContent = 'Waiting for your Pi';
+    msg = `It goes to ${where} as soon as your Pi is back.`;
+    $('done-pic').querySelector('use').setAttribute('href', '#i-clock');
+    $('done-open').textContent = 'See waiting';
+    $('done-open').onclick = () => { chrome.runtime.openOptionsPage(); closeSoon(0); };
+  }
   if (problems.length) msg += ' Could not save ' + problems.join(' and ') + '.';
   $('done-msg').textContent = msg;
   $('done-close').focus();

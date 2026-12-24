@@ -19,7 +19,8 @@ export const DEFAULTS = {
 };
 
 export async function getSettings() {
-  const s = await chrome.storage.local.get(null);
+  // Only the settings: waiting crumbs and their pictures can be big.
+  const s = await chrome.storage.local.get(Object.keys(DEFAULTS));
   return { ...DEFAULTS, ...s };
 }
 
@@ -74,9 +75,10 @@ export async function hasServerPermission(server) {
 // ---------- talking to Crumbs ----------
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, offline = false) {
     super(message);
     this.status = status;
+    this.offline = offline; // no answer at all: the Pi is off or out of reach
   }
 }
 
@@ -112,7 +114,7 @@ export async function request(server, { method = 'GET', path, body, token = '', 
     if (server.startsWith('https:') && !(e && e.name === 'TimeoutError')) {
       msg += ' If Crumbs uses its own certificate, open ' + server + ' in a tab once and choose Advanced, then Continue.';
     }
-    throw new ApiError(0, msg);
+    throw new ApiError(0, msg, true);
   }
   if (res.type === 'opaqueredirect') {
     throw new ApiError(0, 'Crumbs now only answers on https://. In the extension settings, change the address to ' + httpsGuess(server) + '.');
@@ -211,6 +213,53 @@ export function folderPath(folders, id) {
   return names.join(' / ');
 }
 
+export function folderLabel(folders, id) {
+  const f = id == null ? null : folders.find((x) => x.id === id);
+  return f ? f.name : 'Uncategorized';
+}
+
+// ---------- what we last knew ----------
+
+// tagCounts is every tag in Crumbs with how often it is used.
+export function tagCounts(out) {
+  const n = new Map((out.tags || []).map((t) => [t, 0]));
+  for (const b of out.bookmarks || []) for (const t of b.tags || []) n.set(t, (n.get(t) || 0) + 1);
+  return n;
+}
+
+// The folders and tags are kept, so you can pick them while the Pi is off.
+export async function cacheLibrary(out) {
+  const recent = [...(out.bookmarks || [])].sort((a, b) => b.id - a.id).map((b) => b.folderId).filter((x) => x != null);
+  await chrome.storage.local.set({ library: { folders: out.folders || [], tags: [...tagCounts(out)], recent: [...new Set(recent)].slice(0, 8) } }).catch(() => {});
+}
+
+export async function cachedLibrary() {
+  const { library } = await chrome.storage.local.get('library');
+  return library || { folders: [], tags: [], recent: [] };
+}
+
+// ---------- small helpers ----------
+
+// within waits for a promise, but not longer than ms.
+export function within(ms, promise) {
+  return Promise.race([Promise.resolve(promise).catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
+}
+
+export function toDataURL(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+export function cleanTitle(title, url) {
+  let s = String(title || '').replace(/\s+/g, ' ').trim();
+  if (youtubeID(url)) s = s.replace(/^\(\d+\)\s*/, '').replace(/\s+-\s+YouTube$/, '');
+  return s.slice(0, 300);
+}
+
 // ---------- URLs ----------
 
 export function isSavable(url) {
@@ -264,6 +313,11 @@ export function youtubeID(raw) {
     }
   } catch { /* not a URL */ }
   return '';
+}
+
+export function youtubeThumbs(url) {
+  const id = youtubeID(url);
+  return id ? ['maxresdefault', 'hqdefault'].map((n) => `https://i.ytimg.com/vi/${id}/${n}.jpg`) : [];
 }
 
 export function hostOf(raw) {
@@ -350,7 +404,7 @@ export function extractPage() {
 
 // fetchImage downloads an image. It tries the extension first (works for the
 // current site and for images that allow it), then asks the Pi to fetch it.
-export async function fetchImage(url) {
+export async function fetchImage(url, usePi = true) {
   if (url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('chrome-extension:')) {
     const r = await fetch(url);
     return r.blob();
@@ -362,6 +416,7 @@ export async function fetchImage(url) {
       if (b.size && /^image\//.test(b.type || 'image/')) return b;
     }
   } catch { /* blocked by CORS or offline: use the Pi */ }
+  if (!usePi) throw new Error('not reachable');
   const res = await api('GET', '/api/fetch?url=' + encodeURIComponent(url), undefined, { raw: true, timeout: 15000 });
   return res.blob();
 }
@@ -374,6 +429,7 @@ async function decode(blob) {
       return { src: bmp, w: bmp.width, h: bmp.height, done: () => bmp.close() };
     } catch { /* try an <img> */ }
   }
+  if (typeof Image === 'undefined') throw new Error('not an image'); // the service worker can't draw SVG
   const url = URL.createObjectURL(blob);
   try {
     const img = new Image();
@@ -387,7 +443,15 @@ async function decode(blob) {
   }
 }
 
+function newCanvas(w, h) {
+  if (typeof document === 'undefined') return new OffscreenCanvas(w, h);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+
 function canvasBlob(c, type, quality) {
+  if (c.convertToBlob) return c.convertToBlob({ type, quality });
   return new Promise((resolve, reject) =>
     c.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), type, quality));
 }
@@ -401,8 +465,7 @@ export async function makeThumb(blob, mode = 'auto') {
     const w = im.w || 640, h = im.h || 360;
     if (mode === 'auto' && (w < 100 || h < 60)) throw new Error('too small');
     const W = 640, H = 360;
-    const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    const c = newCanvas(W, H);
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, W, H);
@@ -424,8 +487,7 @@ export async function makeIcon(blob) {
     const w = im.w || 64, h = im.h || 64;
     if (w < 8 || h < 8) throw new Error('too small');
     const N = 64;
-    const c = document.createElement('canvas');
-    c.width = N; c.height = N;
+    const c = newCanvas(N, N);
     const ctx = c.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
     const scale = Math.min(N / w, N / h);

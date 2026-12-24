@@ -2,6 +2,7 @@ import {
   getSettings, setSettings, normalizeServer, originPatterns, hasServerPermission, LOCKED_MSG,
   request, api, probe, signIn, publicUser, ApiError, hostOf, fillAvatar,
 } from './lib.js';
+import { allWaiting, removeWaiting, whoIs } from './waiting.js';
 
 const $ = (id) => document.getElementById(id);
 const TOGGLES = ['autoDescription', 'autoThumbnail', 'rememberFolder', 'suggestTags', 'closeAfterSave'];
@@ -53,6 +54,9 @@ async function init() {
   };
   $('open').onclick = () => chrome.tabs.create({ url: s.server + '/' });
   $('shortcuts').onclick = openShortcuts;
+  $('waiting-send').onclick = sendNow;
+  chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.waiting) showWaiting(); });
+  showWaiting();
   render();
   if (s.server) {
     pill('Checking…');
@@ -77,7 +81,7 @@ async function showKeys() {
   const mac = /mac/i.test(navigator.platform);
   if (mac) document.querySelectorAll('kbd.mod').forEach((k) => { k.textContent = '⌘'; });
   const cmds = await chrome.commands.getAll();
-  for (const [id, name] of [['key-save', '_execute_action'], ['key-open', 'open-crumbs']]) {
+  for (const [id, name] of [['key-save', '_execute_action'], ['key-quick', 'quick-save'], ['key-open', 'open-crumbs']]) {
     const keys = (cmds.find((c) => c.name === name) || {}).shortcut || '';
     if (keys) {
       // "Alt+Shift+C", or "⌥⇧C" on a Mac.
@@ -93,6 +97,77 @@ async function showKeys() {
       btn.onclick = openShortcuts;
       $(id).replaceChildren(btn);
     }
+  }
+}
+
+// ---------- waiting for the Pi ----------
+
+async function showWaiting() {
+  const list = (await allWaiting()).sort((a, b) => b.at - a.at);
+  $('waiting').hidden = !list.length;
+  $('waiting-count').textContent = `${list.length} ${list.length === 1 ? 'crumb' : 'crumbs'}, sent when it’s back`;
+  $('waiting-list').replaceChildren(...list.map(waitingRow));
+}
+
+function waitingRow(it) {
+  const li = document.createElement('li');
+  let pic;
+  if (it.thumb) {
+    pic = new Image();
+    pic.src = it.thumb;
+    pic.alt = '';
+  } else {
+    pic = document.createElement('span');
+    pic.className = 'no-pic';
+    pic.innerHTML = '<svg class="logo" width="24" height="24" aria-hidden="true"><use href="#i-logo"/></svg>';
+  }
+  const text = document.createElement('div');
+  text.className = 'text';
+  const line = (cls, s) => { const e = document.createElement('span'); e.className = cls; e.textContent = e.title = s; text.append(e); };
+  const name = it.body.name || hostOf(it.body.url);
+  line('strong', name);
+  line('muted', [it.update ? 'Change in ' + it.folder : it.folder, ago(it.at), it.who !== whoIs(s) && 'for ' + (it.who || 'Guest') + ', sign in as them to send it'].filter(Boolean).join(' · '));
+  if (it.error) line('error', it.error);
+  // Two clicks: it isn't in Crumbs yet, so there is no Trash to get it back from.
+  const del = document.createElement('button');
+  const rest = () => {
+    del.className = 'icon-btn';
+    del.title = 'Remove';
+    del.setAttribute('aria-label', 'Remove ' + name);
+    del.innerHTML = '<svg width="17" height="17" aria-hidden="true"><use href="#i-trash"/></svg>';
+  };
+  rest();
+  del.onclick = () => {
+    if (del.classList.contains('armed')) return removeWaiting(it.id);
+    del.classList.add('armed');
+    del.textContent = 'Remove?';
+    del.setAttribute('aria-label', 'Click again to remove ' + name);
+    setTimeout(rest, 3000);
+  };
+  li.append(pic, text, del);
+  return li;
+}
+
+function ago(at) {
+  const min = Math.round((Date.now() - at) / 60000);
+  if (min < 1) return 'just now';
+  const f = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  if (min < 60) return f.format(-min, 'minute');
+  return min < 24 * 60 ? f.format(-Math.round(min / 60), 'hour') : f.format(-Math.round(min / 1440), 'day');
+}
+
+async function sendNow() {
+  const btn = $('waiting-send');
+  busy(btn, true, 'Sending…');
+  const out = await chrome.runtime.sendMessage({ type: 'send-waiting' }).catch((e) => ({ sent: 0, error: e.message }));
+  busy(btn, false);
+  if (out.sent) {
+    flash(out.sent === 1 ? 'Sent 1 crumb.' : `Sent ${out.sent} crumbs.`);
+    checkConnection();
+  } else if (out.error) {
+    flash('Not sent yet. ' + out.error);
+  } else {
+    flash('Not sent yet. Try again in a moment.');
   }
 }
 
@@ -219,6 +294,7 @@ async function finish(server, { auth, token, user }) {
   pendingServer = '';
   render();
   pill('Connected');
+  showWaiting();
   flash('Connected. Click the Crumbs button in the toolbar on any page to save it.');
 }
 
@@ -248,6 +324,7 @@ async function checkConnection() {
       render();
     }
     pill('Connected');
+    if ((await allWaiting()).length) chrome.runtime.sendMessage({ type: 'send-waiting' }).catch(() => {});
   } catch (err) {
     if (id !== checkId) return;
     pill(err instanceof ApiError && err.status === 423 ? 'Locked' : err instanceof ApiError && err.status === 0 ? 'Offline' : 'Problem', true);
